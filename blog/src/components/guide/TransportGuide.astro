@@ -1,0 +1,69 @@
+---
+interface TransportMode {
+  mode: string;
+  description: string;
+  cost: string;
+  color: string;
+}
+
+interface Props {
+  modes: TransportMode[];
+  cityName: string;
+  cityImage: string;
+}
+
+const { modes, cityName, cityImage } = Astro.props;
+
+const iconBg: Record<string, string> = {
+  red: 'bg-red-100',
+  yellow: 'bg-yellow-100',
+  green: 'bg-green-100',
+  blue: 'bg-blue-100',
+};
+
+const iconText: Record<string, string> = {
+  red: 'text-red-500',
+  yellow: 'text-yellow-500',
+  green: 'text-green-500',
+  blue: 'text-blue-500',
+};
+---
+
+<section class="py-8 sm:py-12 bg-gray-50">
+  <div class="container-wide">
+    <p class="apple-eyebrow mb-3">Getting Around</p>
+    <h2 class="apple-section-heading guide-section-header">
+      Best ways to explore {cityName}
+    </h2>
+    <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-2xl">
+      {cityName} has excellent transport options. Here's how to get around efficiently.
+    </p>
+
+    <div class="grid lg:grid-cols-2 gap-6 lg:gap-8">
+      <div class="space-y-3 sm:space-y-4">
+        {modes.map((m, i) => (
+          <div class="flex gap-4 p-5 bg-white rounded-apple-lg shadow-apple-sm">
+            <div class={`w-11 h-11 ${iconBg[m.color] || 'bg-[#ededf2]'} rounded-full flex items-center justify-center flex-shrink-0`}>
+              <span class={`text-[15px] font-semibold ${iconText[m.color] || 'text-[#6e6e73]'}`}>{i + 1}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <h4 class="font-heading font-semibold text-[#1d1d1f] text-[17px] tracking-apple-tight">{m.mode}</h4>
+                <span class="text-[12px] text-[#6e6e73] font-normal tracking-apple-tight">{m.cost}</span>
+              </div>
+              <p class="text-[14px] text-[#6e6e73] tracking-apple-tight">{m.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="hidden lg:block">
+        <img
+          src={cityImage}
+          alt={`Getting around ${cityName}`}
+          class="rounded-apple-lg w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </div>
+</section>

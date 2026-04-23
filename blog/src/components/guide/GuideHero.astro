@@ -1,0 +1,93 @@
+---
+interface Props {
+  cityName: string;
+  country: string;
+  tagline?: string;
+  description: string;
+  postCount: number;
+  categoryCount: number;
+  heroImages?: [string, string];
+  fallbackImage?: string;
+}
+
+const { cityName, country, tagline, description, postCount, categoryCount, heroImages, fallbackImage } = Astro.props;
+
+const img1 = heroImages?.[0] || fallbackImage || 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&h=600&fit=crop&q=80';
+const img2 = heroImages?.[1] || fallbackImage || 'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=800&h=600&fit=crop&q=80';
+const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
+---
+
+<section class="py-8 sm:py-12">
+  <div class="container-wide">
+    <div class="grid lg:grid-cols-2 gap-6 lg:gap-12 items-center">
+      <!-- Text Column -->
+      <div class="order-2 lg:order-1">
+        {tagline && (
+          <p class="apple-eyebrow mb-3">{tagline}</p>
+        )}
+        <h1 class="apple-hero-display mb-5">
+          The Ultimate<br />{cityName} Travel Guide
+        </h1>
+        <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-xl">
+          {description}
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mb-7">
+          <a
+            href={`https://www.raynatours.com/${citySlug}-activities`}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="btn-primary gap-2"
+          >
+            Explore Articles
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        </div>
+        <div class="flex items-center gap-4 text-[14px] text-[#86868b] tracking-apple-tight">
+          <span class="flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+            {postCount} Expert Articles
+          </span>
+          <span class="text-[#d2d2d7]">|</span>
+          <span>{categoryCount} Categories</span>
+          <span class="text-[#d2d2d7]">|</span>
+          <span>{country}</span>
+        </div>
+      </div>
+
+      <!-- Image Column -->
+      <div class="relative order-1 lg:order-2">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <img
+            src={img1}
+            alt={`${cityName} skyline`}
+            class="rounded-apple-lg w-full h-36 sm:h-48 lg:h-56 object-cover"
+            loading="eager"
+          />
+          <img
+            src={img2}
+            alt={`${cityName} landmark`}
+            class="rounded-apple-lg w-full h-36 sm:h-48 lg:h-56 object-cover mt-4 sm:mt-8"
+            loading="eager"
+          />
+        </div>
+        <!-- Floating info card -->
+        <div class="absolute -bottom-3 sm:-bottom-5 left-0 sm:-left-4 bg-white p-4 rounded-apple-lg shadow-apple max-w-[220px] sm:max-w-none z-10">
+          <p class="text-[12px] text-[#86868b] mb-1 tracking-apple-tight">Everything you need to know about</p>
+          <p class="font-heading font-semibold text-[#1d1d1f] text-[17px] tracking-apple-tight">{cityName}, {country}</p>
+          <a
+            href={`https://www.raynatours.com/${citySlug}-activities`}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="apple-link mt-1.5 text-[14px]"
+          >
+            Start exploring
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

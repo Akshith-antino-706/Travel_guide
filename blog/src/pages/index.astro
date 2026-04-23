@@ -1,0 +1,347 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BlogCard from '../components/BlogCard.astro';
+import BlogFilterPage from '../components/BlogFilterPage.tsx';
+import SearchBar from '../components/SearchBar.tsx';
+import { getCollection } from 'astro:content';
+import { SITE_TITLE, SITE_DESCRIPTION, SITE_URL, CATEGORIES, POSTS_PER_PAGE, BASE, url } from '../utils/constants';
+import { CITIES } from '../../scripts/cities';
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const sortedPosts = allPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const cities = [...new Set(allPosts.map(p => p.data.city))];
+
+// Featured Posts: prefer featured=true, spread across cities
+const featuredPosts = sortedPosts.filter(p => p.data.featured).slice(0, 4);
+const featuredCities = new Set(featuredPosts.map(p => p.data.city));
+const fillPosts = sortedPosts
+  .filter(p => !p.data.featured && !featuredCities.has(p.data.city))
+  .slice(0, 4 - featuredPosts.length);
+const selectedFeatured = [...featuredPosts, ...fillPosts].slice(0, 4);
+
+// Popular guides: deduplicated from featured section
+const guidePosts = sortedPosts
+  .filter(p => !selectedFeatured.some(f => f.slug === p.slug))
+  .slice(0, 4);
+
+// Serialized posts for client-side filtering
+const postsData = allPosts.map(p => ({
+  title: p.data.title,
+  description: p.data.description,
+  slug: p.slug,
+  city: p.data.city,
+  category: p.data.category,
+  pubDate: p.data.pubDate.toISOString(),
+  heroImage: p.data.heroImage,
+  readingTime: p.data.readingTime,
+  tags: p.data.tags,
+  keywords: p.data.keywords,
+  featured: p.data.featured,
+}));
+
+const searchData = postsData.map(p => ({
+  title: p.title,
+  description: p.description,
+  slug: p.slug,
+  city: p.city,
+  category: p.category,
+  tags: p.tags,
+  keywords: p.keywords,
+  featured: p.featured,
+  readingTime: p.readingTime,
+}));
+
+const categories = CATEGORIES.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
+
+// Featured cities for carousel
+const featuredSlugs = ['dubai', 'singapore', 'delhi', 'bangkok', 'paris', 'london', 'tokyo', 'bali', 'istanbul', 'new-york'];
+const featuredCitiesList = featuredSlugs
+  .map(slug => CITIES.find(c => c.slug === slug))
+  .filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  url: SITE_URL,
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${SITE_URL}/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
+---
+
+<BaseLayout title="Home" jsonLd={jsonLd}>
+  <!-- 1. Hero Banner — Apple display hero -->
+  <section class="relative h-[420px] md:h-[520px]">
+    <div class="absolute inset-0 overflow-hidden">
+      <img
+        src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1600&h=600&fit=crop&q=80"
+        alt="Travel destinations"
+        class="w-full h-full object-cover"
+        loading="eager"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/40 to-black/10"></div>
+    </div>
+    <div class="container-wide relative h-full flex flex-col justify-center items-center text-center px-4">
+      <h1 class="apple-hero-display mb-7 max-w-3xl" style="color: #ffffff;">
+        Discover More: Insights, Stories,<br class="hidden sm:block" /> and Behind-the-Scenes Exclusives
+      </h1>
+      <div class="w-full max-w-2xl">
+        <SearchBar articles={searchData} client:load />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Most Popular Travel Guide Carousel -->
+  <section class="bg-gray-50 py-10 md:py-14">
+    <div class="container-wide">
+      <div class="mb-6">
+        <h2 class="apple-section-heading">Most Popular Travel Guide</h2>
+      </div>
+
+      <div class="marquee-container">
+        <div id="city-carousel" class="marquee-track">
+          {[...featuredCitiesList, ...featuredCitiesList].map((city, idx) => (
+            <a
+              href={url(`${city!.slug}-rayna-guide`)}
+              class="group/card relative w-36 sm:w-44 aspect-[4/5] rounded-apple-lg overflow-hidden flex-shrink-0"
+              aria-hidden={idx >= featuredCitiesList.length ? "true" : undefined}
+              tabindex={idx >= featuredCitiesList.length ? -1 : undefined}
+            >
+              <img
+                src={`https://images.unsplash.com/${city!.unsplashId}?w=400&h=500&fit=crop&q=70`}
+                alt={`${city!.name} Travel Guide`}
+                class="w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-500"
+                loading="lazy"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-4 left-4 right-4">
+                <p class="text-white/70 text-[11px] font-medium uppercase tracking-wider mb-1">{city!.country}</p>
+                <h3 class="font-heading text-white font-semibold text-[17px] leading-tight tracking-apple-tight">{city!.name}<br/>Travel Guide</h3>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Browse by Category -->
+  <section class="bg-white py-10">
+    <div class="container-wide">
+      <h2 class="section-title mb-4">Browse by Category</h2>
+      <div class="scroll-row gap-3">
+        {CATEGORIES.slice(0, 10).map(cat => (
+          <a
+            href={url(`?category=${encodeURIComponent(cat.id)}#all-posts`)}
+            class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 bg-white rounded-full border border-gray-100
+                   hover:bg-gray-100 hover:border-gray-300 transition-colors text-sm text-gray-600 hover:text-gray-900"
+          >
+            <span>{cat.icon}</span>
+            <span class="font-medium">{cat.label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Featured Travel Posts — Overlay Cards -->
+  <section class="py-10">
+    <div class="container-wide">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="section-title">Featured Travel Posts</h2>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {selectedFeatured.map(post => {
+          const imgSrc = post.data.heroImage ||
+            'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=800&fit=crop&q=70';
+          return (
+            <a
+              href={url(`blog/${post.slug}`)}
+              class="group relative block rounded-apple-lg overflow-hidden aspect-[2/3]"
+            >
+              <img
+                src={imgSrc}
+                alt={post.data.title}
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=800&fit=crop&q=70';"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+              <div class="absolute bottom-0 left-0 right-0 p-3 sm:p-4">
+                <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
+                  {post.data.category}
+                </span>
+                <h3 class="font-heading text-white font-semibold text-[14px] sm:text-[17px] leading-snug line-clamp-3 mb-1.5 tracking-apple-tight">
+                  {post.data.title}
+                </h3>
+                <span class="text-white/60 text-[11px]">{post.data.readingTime} min read</span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Explore Travel Guides (city grid) -->
+  <section class="bg-gray-50 py-10">
+    <div class="container-wide">
+      <h2 class="section-title mb-1">Explore Travel Guides</h2>
+      <p class="section-subtitle">Comprehensive city guides covering attractions, food, hotels, and more</p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        {cities.map(city => {
+          const citySlug = city.toLowerCase().replace(/\s+/g, '-');
+          const count = allPosts.filter(p => p.data.city === city).length;
+          const cityData = CITIES.find(c => c.slug === citySlug);
+          const unsplashId = cityData?.unsplashId || 'photo-1512453979798-5ea266f8880c';
+          return (
+            <a href={url(`${citySlug}-rayna-guide`)} class="group relative rounded-apple-lg overflow-hidden aspect-[3/4]">
+              <img
+                src={`https://images.unsplash.com/${unsplashId}?w=400&h=500&fit=crop&q=70`}
+                alt={city}
+                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                loading="lazy"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+              <div class="absolute bottom-4 left-4 right-4">
+                {cityData?.country && (
+                  <p class="text-white/70 text-[11px] font-medium uppercase tracking-wider mb-0.5">{cityData.country}</p>
+                )}
+                <h3 class="font-heading text-white font-semibold text-[17px] leading-tight tracking-apple-tight">{city}</h3>
+                <p class="text-white/70 text-[12px] mt-0.5">{count} articles</p>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Popular Travel Guides -->
+  <section class="py-10">
+    <div class="container-wide">
+      <h2 class="section-title mb-1">Popular Travel Guides</h2>
+      <p class="section-subtitle">Our most popular guides chosen by travelers</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-5">
+        {guidePosts.map(post => (
+          <BlogCard
+            title={post.data.title}
+            description={post.data.description}
+            slug={post.slug}
+            city={post.data.city}
+            category={post.data.category}
+            pubDate={post.data.pubDate}
+            heroImage={post.data.heroImage}
+            readingTime={post.data.readingTime}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. All Blog Posts (filterable) -->
+  <BlogFilterPage
+    posts={postsData}
+    categories={categories}
+    postsPerPage={POSTS_PER_PAGE}
+    client:load
+  />
+</BaseLayout>
+
+<script>
+  (() => {
+    const container = document.querySelector<HTMLElement>('.marquee-container');
+    const track = document.getElementById('city-carousel');
+    if (!container || !track) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const PX_PER_SEC = 45;
+
+    let paused = reduce;
+    let lastTime = performance.now();
+    let accum = 0;
+
+    const normalize = () => {
+      const half = track.scrollWidth / 2;
+      if (half > 0 && container.scrollLeft >= half) {
+        container.scrollLeft -= half;
+      } else if (container.scrollLeft < 0) {
+        container.scrollLeft += half;
+      }
+    };
+
+    const tick = (t: number) => {
+      const dt = Math.min((t - lastTime) / 1000, 0.1);
+      lastTime = t;
+      if (!paused) {
+        accum += PX_PER_SEC * dt;
+        const whole = Math.floor(accum);
+        if (whole > 0) {
+          container.scrollLeft += whole;
+          accum -= whole;
+        }
+      }
+      normalize();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    container.addEventListener('pointerenter', () => { paused = true; });
+    container.addEventListener('pointerleave', () => { if (!reduce) paused = false; });
+    container.addEventListener('focusin', () => { paused = true; });
+    container.addEventListener('focusout', () => { if (!reduce) paused = false; });
+
+    // Drag-to-scroll for mouse users (touch uses native pan-x)
+    const DRAG_THRESHOLD = 6;
+    let downX = 0;
+    let downScroll = 0;
+    let moved = false;
+    let dragging = false;
+    let activePointerId = -1;
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      dragging = true;
+      moved = false;
+      downX = e.pageX;
+      downScroll = container.scrollLeft;
+      activePointerId = e.pointerId;
+      container.setPointerCapture(e.pointerId);
+    });
+
+    container.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== activePointerId) return;
+      const dx = e.pageX - downX;
+      if (!moved && Math.abs(dx) < DRAG_THRESHOLD) return;
+      if (!moved) {
+        moved = true;
+        container.classList.add('is-dragging');
+      }
+      container.scrollLeft = downScroll - dx;
+    });
+
+    const endDrag = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== activePointerId) return;
+      dragging = false;
+      container.classList.remove('is-dragging');
+      try { container.releasePointerCapture(e.pointerId); } catch {}
+    };
+    container.addEventListener('pointerup', endDrag);
+    container.addEventListener('pointercancel', endDrag);
+
+    // Prevent navigation if the pointer was dragged
+    container.addEventListener('click', (e) => {
+      if (moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        moved = false;
+      }
+    }, true);
+  })();
+</script>
+

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 40" role="img" aria-label="Download on the App Store">
+  <rect width="135" height="40" rx="5" ry="5" fill="#000"/>
+  <rect x="0.25" y="0.25" width="134.5" height="39.5" rx="4.75" ry="4.75" fill="none" stroke="#a6a6a6" stroke-width="0.5"/>
+  <g fill="#fff">
+    <path d="M28.4 19.62a4.38 4.38 0 0 1 2.09-3.67 4.48 4.48 0 0 0-3.53-1.91c-1.49-.16-2.93.89-3.69.89-.77 0-1.94-.87-3.2-.85a4.7 4.7 0 0 0-3.96 2.41c-1.71 2.96-.43 7.31 1.22 9.71.82 1.17 1.79 2.48 3.05 2.44 1.23-.05 1.7-.79 3.18-.79 1.47 0 1.9.79 3.19.76 1.32-.02 2.15-1.18 2.95-2.36.6-.83 1.06-1.75 1.36-2.73a4.23 4.23 0 0 1-2.66-3.9zM25.96 12.46a4.3 4.3 0 0 0 .99-3.1 4.4 4.4 0 0 0-2.85 1.47 4.09 4.09 0 0 0-1.02 2.98 3.64 3.64 0 0 0 2.88-1.35z"/>
+  </g>
+  <g fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+    <text x="35" y="15" font-size="7" letter-spacing="0.1">Download on the</text>
+    <text x="35" y="29" font-size="15" font-weight="600" letter-spacing="-0.3">App Store</text>
+  </g>
+</svg>

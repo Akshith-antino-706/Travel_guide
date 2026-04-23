@@ -1,0 +1,453 @@
+/*
+ * Theme: Apple-inspired
+ * Source: https://github.com/VoltAgent/awesome-design-md/tree/main/design-md/apple
+ *
+ * Tokens are remapped centrally in tailwind.config.mjs (gray + blue palettes,
+ * font stacks). This file only re-skins the shared component classes
+ * (.btn-*, .badge-*, .card, .section-title, .breadcrumb, .guide-*, .toc-*)
+ * so the existing markup keeps rendering — only the look changes.
+ */
+
+/* Inter — cross-platform fallback for SF Pro on Windows / Android / Linux.
+ * On macOS / iOS the system stack still resolves to real SF Pro first
+ * (because -apple-system / BlinkMacSystemFont come before "Inter" in the
+ * font-family list), so Apple users keep getting native SF Pro. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply font-sans bg-white;
+    color: #1d1d1f;
+    font-size: 17px;          /* Apple body */
+    line-height: 1.47059;     /* Apple body */
+    letter-spacing: -0.022em; /* Apple body */
+    font-weight: 400;
+    font-feature-settings: 'kern', 'liga', 'calt';
+  }
+
+  /* Apple uses tight tracking + weight 600 on display sizes; apply to all heading levels. */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+    color: #1d1d1f;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+  }
+
+  ::selection {
+    background: rgba(0, 113, 227, 0.2);
+    color: #1d1d1f;
+  }
+
+  /* Apple link blue everywhere by default */
+  a {
+    color: inherit;
+  }
+}
+
+@layer components {
+  .container-narrow {
+    @apply max-w-4xl mx-auto px-4 sm:px-6;
+  }
+
+  .container-wide {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* ============================================================
+   * Buttons — Apple
+   * ============================================================ */
+
+  /* Primary CTA — Apple Blue */
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-5 py-2.5
+           text-white font-normal text-[15px]
+           rounded-apple-pill transition-colors;
+    background-color: #0071e3;
+  }
+  .btn-primary:hover {
+    background-color: #0077ed;
+  }
+  .btn-primary:focus-visible {
+    outline: 2px solid #0071e3;
+    outline-offset: 2px;
+  }
+
+  /* Secondary — Apple dark pill */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-5 py-2.5
+           text-white font-normal text-[15px]
+           rounded-apple-pill transition-colors;
+    background-color: #1d1d1f;
+  }
+  .btn-secondary:hover {
+    background-color: #000000;
+  }
+
+  /* Outline pill — Apple "Learn more" link style */
+  .btn-outline {
+    @apply inline-flex items-center justify-center px-5 py-2
+           font-normal text-[15px] rounded-apple-pill transition-colors;
+    color: #0066cc;
+    border: 1px solid #0066cc;
+    background: transparent;
+  }
+  .btn-outline:hover {
+    background-color: rgba(0, 102, 204, 0.06);
+  }
+
+  /* ============================================================
+   * Badges
+   * ============================================================ */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-apple-pill
+           text-xs font-medium;
+    letter-spacing: -0.01em;
+  }
+
+  .badge-category {
+    @apply badge;
+    background-color: #f5f5f7;
+    color: #1d1d1f;
+  }
+
+  .badge-city {
+    @apply badge;
+    background-color: rgba(0, 113, 227, 0.08);
+    color: #0066cc;
+  }
+
+  /* ============================================================
+   * Cards — Apple soft surfaces
+   * ============================================================ */
+  .card {
+    @apply bg-white rounded-apple-lg overflow-hidden transition-all duration-300;
+  }
+
+  .card-elevated {
+    @apply card;
+    box-shadow: rgba(0, 0, 0, 0.06) 0px 2px 12px 0px;
+  }
+  .card-elevated:hover {
+    box-shadow: rgba(0, 0, 0, 0.12) 0px 6px 24px 0px;
+    transform: translateY(-2px);
+  }
+
+  .card-bordered {
+    @apply card;
+    border: 1px solid #ededf2;
+  }
+  .card-bordered:hover {
+    border-color: #d2d2d7;
+  }
+
+  /* ============================================================
+   * Horizontal scroll row (carousels)
+   * ============================================================ */
+  .scroll-row {
+    @apply flex gap-4 overflow-x-auto pb-4;
+    scroll-snap-type: x mandatory;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar { display: none; }
+  .scroll-row > * {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+
+  /* ============================================================
+   * Marquee — JS-driven auto-scroll with native manual scroll on hover
+   * ============================================================ */
+  .marquee-container {
+    @apply overflow-x-auto relative;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    touch-action: pan-x;
+    cursor: grab;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  }
+  .marquee-container.is-dragging { cursor: grabbing; }
+  .marquee-container::-webkit-scrollbar { display: none; }
+  .marquee-track {
+    @apply flex gap-4 py-1;
+    width: max-content;
+  }
+
+  /* ============================================================
+   * Table of Contents — Apple sidebar style
+   * ============================================================ */
+  .toc-link {
+    @apply block py-1.5 pl-4 text-sm transition-colors;
+    color: #6e6e73;
+    border-left: 2px solid #ededf2;
+  }
+  .toc-link:hover {
+    color: #1d1d1f;
+    border-left-color: #86868b;
+  }
+  .toc-link.active {
+    color: #0066cc;
+    border-left-color: #0071e3;
+    font-weight: 500;
+  }
+
+  /* ============================================================
+   * Article prose
+   * ============================================================ */
+  .prose img {
+    @apply rounded-apple-lg;
+  }
+
+  .prose h2 {
+    @apply scroll-mt-24 font-heading;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #1d1d1f;
+    letter-spacing: -0.022em;
+  }
+
+  .prose h3 {
+    @apply scroll-mt-24 font-heading;
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: #1d1d1f;
+    letter-spacing: -0.016em;
+  }
+
+  .prose a {
+    color: #0066cc;
+    text-decoration: none;
+  }
+  .prose a:hover {
+    text-decoration: underline;
+  }
+
+  .prose table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ============================================================
+   * Breadcrumb
+   * ============================================================ */
+  .breadcrumb {
+    @apply flex items-center gap-2 text-sm;
+    color: #86868b;
+  }
+  .breadcrumb a {
+    transition: color 0.15s ease;
+  }
+  .breadcrumb a:hover {
+    color: #1d1d1f;
+  }
+  .breadcrumb .sep {
+    color: #d2d2d7;
+  }
+
+  /* ============================================================
+   * Section heading
+   * ============================================================ */
+  /* ============================================================
+   * Apple frosted-glass navigation
+   * ============================================================ */
+  .apple-nav {
+    background-color: rgba(0, 0, 0, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+  .apple-nav-link {
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: rgba(255, 255, 255, 0.85);
+    transition: color 0.15s ease;
+  }
+  .apple-nav-link:hover {
+    color: #ffffff;
+  }
+  .apple-glass-panel {
+    background-color: rgba(0, 0, 0, 0.92);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  }
+
+  /* ============================================================
+   * Apple display headings — exact spec from DESIGN.md
+   * Use these utility classes anywhere a hero / section heading
+   * needs Apple's display treatment (40px / 56px, weight 600,
+   * tracking -0.022em, line-height 1.07–1.10).
+   * ============================================================ */
+  .apple-hero-display {
+    @apply font-heading;
+    font-size: 40px;
+    line-height: 1.07;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    color: #1d1d1f;
+  }
+  @media (min-width: 768px) {
+    .apple-hero-display { font-size: 56px; }
+  }
+
+  .apple-section-heading {
+    @apply font-heading;
+    font-size: 28px;
+    line-height: 1.10;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    color: #1d1d1f;
+  }
+  @media (min-width: 768px) {
+    .apple-section-heading { font-size: 40px; }
+  }
+
+  .apple-tile-heading {
+    @apply font-heading;
+    font-size: 24px;
+    line-height: 1.14;
+    font-weight: 400;
+    letter-spacing: -0.016em;
+    color: #1d1d1f;
+  }
+  @media (min-width: 768px) {
+    .apple-tile-heading { font-size: 28px; }
+  }
+
+  .apple-card-title {
+    @apply font-heading;
+    font-size: 21px;
+    line-height: 1.19;
+    font-weight: 600;
+    letter-spacing: -0.016em;
+    color: #1d1d1f;
+  }
+
+  .apple-eyebrow {
+    font-size: 12px;
+    line-height: 1.33;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    text-transform: uppercase;
+    color: #6e6e73;
+  }
+
+  /* "Learn more ›" Apple link pattern */
+  .apple-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: #0066cc;
+    font-size: 17px;
+    line-height: 1.24;
+    letter-spacing: -0.022em;
+  }
+  .apple-link:hover { text-decoration: underline; }
+  .apple-link::after {
+    content: '›';
+    display: inline-block;
+    margin-left: 2px;
+    font-size: 1.1em;
+    line-height: 1;
+  }
+
+  .section-title {
+    @apply apple-section-heading;
+    margin-bottom: 0.25rem;
+  }
+
+  .section-subtitle {
+    font-size: 19px;
+    line-height: 1.42;
+    color: #6e6e73;
+    letter-spacing: -0.022em;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ============================================================
+   * Sidebar gallery
+   * ============================================================ */
+  .image-grid-sidebar {
+    @apply grid grid-cols-2 gap-2;
+  }
+  .image-grid-sidebar img {
+    @apply w-full aspect-square object-cover rounded-apple;
+  }
+
+  /* ============================================================
+   * Quick info pills
+   * ============================================================ */
+  .quick-info-item {
+    @apply flex flex-col items-center gap-2 px-4 py-3;
+  }
+  .quick-info-icon {
+    @apply w-10 h-10 rounded-full flex items-center justify-center;
+    background-color: rgba(0, 113, 227, 0.08);
+    color: #0071e3;
+  }
+  .quick-info-label {
+    @apply text-xs text-center;
+    color: #86868b;
+  }
+  .quick-info-value {
+    @apply text-sm font-semibold text-center;
+    color: #1d1d1f;
+  }
+
+  /* ============================================================
+   * Guide page utilities
+   * ============================================================ */
+  .guide-nav-pill {
+    @apply inline-flex items-center px-4 py-2 text-sm rounded-apple-pill
+           transition-colors;
+    color: #6e6e73;
+    background-color: transparent;
+  }
+  .guide-nav-pill:hover {
+    background-color: #f5f5f7;
+    color: #1d1d1f;
+  }
+  .guide-nav-pill.active {
+    background-color: #1d1d1f;
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .guide-stat-card {
+    @apply flex flex-col items-center gap-2 p-4 text-center rounded-apple-lg;
+    background-color: #f5f5f7;
+    border: none;
+    min-width: 140px;
+  }
+
+  /* Used as a sibling class on H2s that already have .apple-section-heading.
+   * Adds the underline + spacing without re-declaring font properties (so the
+   * H2 picks up the Apple display size from .apple-section-heading). */
+  .guide-section-header {
+    @apply pb-3 mb-6;
+    border-bottom: 1px solid #ededf2;
+  }
+
+  .category-card {
+    transition: all 0.3s cubic-bezier(0.28, 0.11, 0.32, 1);
+  }
+  .category-card:hover {
+    transform: translateY(-4px);
+  }
+}

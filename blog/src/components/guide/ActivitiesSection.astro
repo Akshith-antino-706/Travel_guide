@@ -1,0 +1,62 @@
+---
+import type { Activity } from '../../utils/city-guide-data';
+
+interface Props {
+  label: string;
+  heading: string;
+  description: string;
+  viewAllUrl: string;
+  items: Activity[];
+  cityName: string;
+}
+
+const { label, heading, description, viewAllUrl, items, cityName } = Astro.props;
+---
+
+<section class="py-8 sm:py-12 bg-white">
+  <div class="container-wide">
+    <p class="apple-eyebrow mb-3">{label}</p>
+    <h2 class="apple-section-heading guide-section-header">{heading}</h2>
+    <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-2xl">{description}</p>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {items.map((item) => (
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="group block bg-[#f5f5f7] rounded-apple-lg overflow-hidden hover:shadow-apple-sm transition-all duration-200"
+        >
+          <div class="aspect-[3/2] overflow-hidden bg-[#ededf2]">
+            <img
+              src={item.image}
+              alt={item.name}
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400&h=300&fit=crop&q=70';"
+            />
+          </div>
+          <div class="p-4">
+            <h3 class="font-heading font-semibold text-[#1d1d1f] text-[17px] mb-1 tracking-apple-tight">{item.name}</h3>
+            <p class="text-[#6e6e73] text-[14px] mb-2 line-clamp-2 tracking-apple-tight">{item.description}</p>
+            <p class="text-[#1d1d1f] font-semibold text-[14px] tracking-apple-tight">{item.price}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <div class="flex justify-center mt-10">
+      <a
+        href={viewAllUrl}
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        class="btn-primary gap-2"
+      >
+        View All Activities
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</section>

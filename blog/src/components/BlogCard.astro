@@ -1,0 +1,111 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  city: string;
+  category: string;
+  pubDate: Date;
+  heroImage?: string;
+  readingTime: number;
+  featured?: boolean;
+  variant?: 'default' | 'horizontal' | 'compact';
+}
+
+import { url } from '../utils/constants';
+
+const {
+  title, description, slug, city, category, pubDate,
+  heroImage, readingTime, featured, variant = 'default'
+} = Astro.props;
+
+const formattedDate = pubDate.toLocaleDateString('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric',
+});
+
+const placeholderImage = `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=400&fit=crop&q=70`;
+const imgSrc = heroImage || placeholderImage;
+const fallbackSrc = placeholderImage;
+// Add onerror fallback for AI-generated images that may not exist yet
+const onerrorHandler = `this.onerror=null;this.src='${fallbackSrc}';`;
+---
+
+{/* Default card: Apple-styled vertical card */}
+{variant === 'default' && (
+  <a href={url(`blog/${slug}`)} class:list={['group block', featured && 'md:col-span-2']}>
+    <div class:list={['relative overflow-hidden rounded-apple-lg', featured ? 'aspect-[3/1]' : 'aspect-[3/2] sm:aspect-[16/9]']}>
+      <img
+        src={imgSrc}
+        alt={title}
+        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        width="400"
+        height="225"
+        loading="lazy"
+        onerror={onerrorHandler}
+      />
+    </div>
+    <div class="pt-3">
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="text-[12px] text-[#6e6e73] font-normal tracking-apple-tight">{category}</span>
+        <span class="text-[#d2d2d7]">&middot;</span>
+        <span class="text-[12px] text-[#86868b] tracking-apple-tight">{readingTime} min read</span>
+      </div>
+      <h3 class="font-heading text-[17px] sm:text-[19px] font-semibold text-[#1d1d1f] leading-snug line-clamp-2 tracking-apple-tight">
+        {title}
+      </h3>
+    </div>
+  </a>
+)}
+
+{/* Horizontal card: Apple row layout */}
+{variant === 'horizontal' && (
+  <a href={url(`blog/${slug}`)} class="group flex gap-4 items-start">
+    <div class="flex-shrink-0 w-28 h-20 sm:w-36 sm:h-24 rounded-apple-lg overflow-hidden">
+      <img
+        src={imgSrc}
+        alt={title}
+        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        loading="lazy"
+        onerror={onerrorHandler}
+      />
+    </div>
+    <div class="flex-1 min-w-0">
+      <span class="text-[12px] text-[#6e6e73] font-normal tracking-apple-tight">{category}</span>
+      <h3 class="font-heading text-[17px] font-semibold text-[#1d1d1f] leading-snug line-clamp-2 mt-1 mb-1.5 tracking-apple-tight">
+        {title}
+      </h3>
+      <div class="flex items-center gap-2 text-[12px] text-[#86868b]">
+        <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+        <span>&middot;</span>
+        <span>{readingTime} min</span>
+      </div>
+    </div>
+  </a>
+)}
+
+{/* Compact card: Apple small square card */}
+{variant === 'compact' && (
+  <a href={url(`blog/${slug}`)} class="group block w-32 flex-shrink-0">
+    <div class="w-32 h-20 rounded-apple overflow-hidden mb-2">
+      <img
+        src={imgSrc}
+        alt={title}
+        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        loading="lazy"
+        onerror={onerrorHandler}
+      />
+    </div>
+    <h3 class="font-heading text-[14px] font-semibold text-[#1d1d1f] leading-snug line-clamp-2 tracking-apple-tight">
+      {title}
+    </h3>
+  </a>
+)}
+
+<style>
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

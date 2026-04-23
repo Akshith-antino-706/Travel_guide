@@ -1,0 +1,52 @@
+---
+import type { LocationSpot } from '../../utils/city-guide-data';
+
+interface Props {
+  label: string;
+  heading: string;
+  description: string;
+  items: LocationSpot[];
+  cityName: string;
+}
+
+const { label, heading, description, items, cityName } = Astro.props;
+
+const badgeClasses: Record<string, string> = {
+  green:  'bg-green-100 text-green-700',
+  blue:   'bg-blue-100 text-blue-700',
+  orange: 'bg-gray-100 text-gray-700',
+};
+---
+
+<section class="py-8 sm:py-12 bg-gray-50">
+  <div class="container-wide">
+    <p class="apple-eyebrow mb-3">{label}</p>
+    <h2 class="apple-section-heading guide-section-header">{heading}</h2>
+    <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-2xl">{description}</p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+      {items.map((spot) => (
+        <div class="bg-white rounded-apple-lg overflow-hidden shadow-apple-sm hover:shadow-apple transition-shadow duration-200">
+          <div class="aspect-[3/2] overflow-hidden bg-[#ededf2]">
+            <img
+              src={spot.image}
+              alt={spot.name}
+              class="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              width="360"
+              height="240"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=400&fit=crop&q=70';"
+            />
+          </div>
+          <div class="p-4">
+            <h3 class="font-heading font-semibold text-[#1d1d1f] text-[17px] mb-1 tracking-apple-tight">{spot.name}</h3>
+            <p class="text-[#6e6e73] text-[14px] mb-3 leading-relaxed line-clamp-2 tracking-apple-tight">{spot.description}</p>
+            <span class={`inline-block text-[12px] font-semibold px-3 py-1 rounded-apple-pill ${badgeClasses[spot.badgeColor]}`}>
+              {spot.badge}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

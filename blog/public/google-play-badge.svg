@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 40" role="img" aria-label="Get it on Google Play">
+  <rect width="135" height="40" rx="5" ry="5" fill="#000"/>
+  <rect x="0.25" y="0.25" width="134.5" height="39.5" rx="4.75" ry="4.75" fill="none" stroke="#a6a6a6" stroke-width="0.5"/>
+  <g transform="translate(10.5 9.5)">
+    <defs>
+      <linearGradient id="gp-a" x1="10.436" y1="240.14" x2="-18.997" y2="262.7" gradientTransform="matrix(1 0 0 -1 0 260)" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#00a0ff"/>
+        <stop offset=".007" stop-color="#00a1ff"/>
+        <stop offset=".26" stop-color="#00beff"/>
+        <stop offset=".512" stop-color="#00d2ff"/>
+        <stop offset=".76" stop-color="#00dfff"/>
+        <stop offset="1" stop-color="#00e3ff"/>
+      </linearGradient>
+      <linearGradient id="gp-b" x1="22.998" y1="249.87" x2="-19.415" y2="249.87" gradientTransform="matrix(1 0 0 -1 0 260)" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#ffe000"/>
+        <stop offset=".409" stop-color="#ffbd00"/>
+        <stop offset=".775" stop-color="orange"/>
+        <stop offset="1" stop-color="#ff9c00"/>
+      </linearGradient>
+      <linearGradient id="gp-c" x1="12.832" y1="245.83" x2="-24.17" y2="283.56" gradientTransform="matrix(1 0 0 -1 0 260)" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#ff3a44"/>
+        <stop offset="1" stop-color="#c31162"/>
+      </linearGradient>
+      <linearGradient id="gp-d" x1="-15.029" y1="211.91" x2="1.493" y2="228.75" gradientTransform="matrix(1 0 0 -1 0 260)" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#32a071"/>
+        <stop offset=".068" stop-color="#2da771"/>
+        <stop offset=".476" stop-color="#15cf74"/>
+        <stop offset=".801" stop-color="#06e775"/>
+        <stop offset="1" stop-color="#00f076"/>
+      </linearGradient>
+    </defs>
+    <path d="M.43.34A1.62 1.62 0 0 0 0 1.46v18.09a1.6 1.6 0 0 0 .43 1.12l.06.06L10.62 10.6v-.24L.49.28Z" fill="url(#gp-a)"/>
+    <path d="m14 14 3.37-3.38v-.24L14 7l-.07.05 4 2.27c1.14.65 1.14 1.71 0 2.36l-4 2.27Z" fill="url(#gp-b)"/>
+    <path d="M14.08 13.95 10.62 10.48.43 20.67a1.32 1.32 0 0 0 1.69.05l11.96-6.79" fill="url(#gp-c)"/>
+    <path d="M14.08 7.01 2.12.22A1.32 1.32 0 0 0 .43.27l10.19 10.21Z" fill="url(#gp-d)"/>
+  </g>
+  <g fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+    <text x="35" y="15" font-size="7" letter-spacing="0.2">GET IT ON</text>
+    <text x="35" y="29" font-size="14" font-weight="600" letter-spacing="-0.2">Google Play</text>
+  </g>
+</svg>

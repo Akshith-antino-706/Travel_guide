@@ -1,0 +1,248 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import RelatedArticles from '../components/RelatedArticles.astro';
+import TourProductCards from '../components/TourProductCards.tsx';
+import { SITE_URL, BASE, url } from '../utils/constants';
+import { getCityConfig, getHolidayConfig, getCruiseConfig, getYachtConfig } from '../utils/city-products';
+
+interface Props {
+  title: string;
+  description: string;
+  city: string;
+  country: string;
+  category: string;
+  pubDate: Date;
+  updatedDate?: Date;
+  heroImage?: string;
+  heroImageAlt?: string;
+  readingTime: number;
+  tags: string[];
+  headings: { depth: number; slug: string; text: string }[];
+  currentSlug: string;
+}
+
+const {
+  title, description, city, country, category,
+  pubDate, updatedDate, heroImage, heroImageAlt,
+  readingTime, tags, headings, currentSlug,
+} = Astro.props;
+
+const formattedDate = pubDate.toLocaleDateString('en-US', {
+  year: 'numeric', month: 'long', day: 'numeric',
+});
+
+// Deterministic author name based on title hash
+const AUTHORS = [
+  'Sarah Mitchell', 'James Cooper', 'Priya Sharma', 'Daniel Reeves',
+  'Amelia Chen', 'Marco Rossi', 'Fatima Al-Hassan', 'Lucas Bennett',
+  'Nina Patel', 'Oliver Grant', 'Elena Vasquez', 'Aiden Brooks',
+];
+const hash = title.split('').reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0);
+const authorName = AUTHORS[hash % AUTHORS.length];
+
+const citySlug = city.toLowerCase().replace(/\s+/g, '-');
+const cityProductConfig = getCityConfig(citySlug);
+const cityHolidayConfig = getHolidayConfig(citySlug);
+const cityCruiseConfig  = getCruiseConfig(citySlug);
+const cityYachtConfig   = getYachtConfig(citySlug);
+
+// Sidebar gallery images — reduced to 4, first image uses article hero
+const sidebarImages = [
+  heroImage
+    ? heroImage.replace(/w=\d+/, 'w=300').replace(/h=\d+/, 'h=300')
+    : 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=300&h=300&fit=crop&q=70',
+  'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=300&h=300&fit=crop&q=70',
+  'https://images.unsplash.com/photo-1526495124232-a04e1849168c?w=300&h=300&fit=crop&q=70',
+  'https://images.unsplash.com/photo-1580674684081-7617fbf3d745?w=300&h=300&fit=crop&q=70',
+];
+
+const fallbackImage = 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&h=450&fit=crop';
+
+// JSON-LD
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  image: heroImage ? (heroImage.startsWith('http') ? heroImage : `${SITE_URL}${heroImage}`) : undefined,
+  datePublished: pubDate.toISOString(),
+  dateModified: (updatedDate || pubDate).toISOString(),
+  author: { '@type': 'Person', name: authorName },
+  publisher: { '@type': 'Organization', name: 'Rayna Tours',
+    logo: { '@type': 'ImageObject', url: `${SITE_URL}/favicon.svg` } },
+  mainEntityOfPage: { '@type': 'WebPage', '@id': Astro.url.href },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+    { '@type': 'ListItem', position: 2, name: 'Home', item: SITE_URL },
+    { '@type': 'ListItem', position: 3, name: `${city} Travel Guide`, item: `${SITE_URL}/${citySlug}-rayna-guide` },
+    { '@type': 'ListItem', position: 4, name: title },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  image={heroImage}
+  type="article"
+  publishedDate={pubDate.toISOString()}
+  modifiedDate={(updatedDate || pubDate).toISOString()}
+  jsonLd={jsonLd}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
+
+  <article class="container-wide py-6">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb mb-5" aria-label="Breadcrumb">
+      <a href={BASE}>Home</a>
+      <span class="sep">&rsaquo;</span>
+      <a href={BASE}>Travel Guides</a>
+      <span class="sep">&rsaquo;</span>
+      <a href={url(`${citySlug}-rayna-guide`)}>{city}</a>
+      <span class="sep">&rsaquo;</span>
+      <span class="text-gray-600 text-xs truncate max-w-[200px]">{title}</span>
+    </nav>
+
+    <!-- Figma layout: Content left + Image sidebar right -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-8">
+      <!-- Left: Article Content -->
+      <div>
+        <!-- Header -->
+        <header class="mb-10">
+          <h1 class="apple-hero-display mb-4" style="font-size: 32px; line-height: 1.10;">
+            {title}
+          </h1>
+          <style>
+            @media (min-width: 768px) {
+              .article-h1 { font-size: 48px !important; line-height: 1.07 !important; }
+            }
+          </style>
+
+          <p class="text-[19px] text-[#6e6e73] leading-[1.42] mb-5 tracking-apple-tight max-w-2xl">
+            {description}
+          </p>
+
+          <div class="flex items-center gap-3 text-[12px] text-[#86868b] tracking-apple-tight">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 bg-[#ededf2] rounded-full flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 text-[#6e6e73]" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" />
+                </svg>
+              </div>
+              <span>{authorName}</span>
+            </div>
+            <span class="text-[#d2d2d7]">|</span>
+            <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+            <span class="text-[#d2d2d7]">|</span>
+            <span>{readingTime} min read</span>
+          </div>
+        </header>
+
+        <!-- Hero Image -->
+        {heroImage && (
+          <div class="mb-10 max-w-2xl mx-auto">
+            <img
+              src={heroImage}
+              alt={heroImageAlt || title}
+              class="w-full rounded-apple-lg aspect-[16/9] object-cover"
+              width="672"
+              height="378"
+              loading="eager"
+              onerror={`this.onerror=null;this.src='${fallbackImage}';`}
+            />
+          </div>
+        )}
+
+        <!-- Article Body — Apple prose -->
+        <div class="prose max-w-none
+                    prose-headings:font-heading prose-headings:font-semibold prose-headings:text-[#1d1d1f] prose-headings:tracking-apple-display
+                    prose-h2:text-[28px] prose-h2:mt-12 prose-h2:mb-5
+                    prose-h3:text-[21px] prose-h3:mt-8 prose-h3:mb-3
+                    prose-p:text-[17px] prose-p:text-[#1d1d1f] prose-p:leading-[1.47] prose-p:tracking-apple-tight
+                    prose-a:text-[#0066cc] prose-a:no-underline hover:prose-a:underline
+                    prose-img:rounded-apple-lg
+                    prose-table:text-[14px] prose-th:bg-[#f5f5f7] prose-th:text-left prose-th:px-3 prose-th:py-2
+                    prose-td:px-3 prose-td:py-2 prose-td:border-t prose-td:border-[#ededf2]">
+          <slot />
+        </div>
+
+        <!-- Tags -->
+        {tags.length > 0 && (
+          <div class="mt-12 pt-7 border-t border-[#ededf2]">
+            <div class="flex flex-wrap gap-2">
+              {tags.map(tag => (
+                <a
+                  href={url(`?q=${encodeURIComponent(tag)}`)}
+                  class="text-[12px] bg-[#f5f5f7] text-[#6e6e73] px-3 py-1.5 rounded-apple-pill
+                         hover:bg-[#ededf2] hover:text-[#1d1d1f] transition-colors tracking-apple-tight"
+                >
+                  {tag}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <!-- Right: Apple sidebar -->
+      <aside class="hidden lg:block">
+        <div class="sticky top-20 space-y-7">
+          <!-- Table of Contents -->
+          {headings.length > 0 && (
+            <TableOfContents headings={headings} />
+          )}
+
+          <!-- Image Gallery Grid (4 images, 2x2) -->
+          <div>
+            <h4 class="apple-eyebrow mb-3">Gallery</h4>
+            <div class="image-grid-sidebar">
+              {sidebarImages.map((img, i) => (
+                <img
+                  src={img}
+                  alt={`${city} photo ${i + 1}`}
+                  class="w-full aspect-square object-cover rounded-apple"
+                  loading="lazy"
+                />
+              ))}
+            </div>
+          </div>
+
+          <!-- City badge -->
+          <a
+            href={url(`${citySlug}-rayna-guide`)}
+            class="block p-5 bg-[#f5f5f7] rounded-apple-lg hover:bg-[#ededf2] transition-colors"
+          >
+            <p class="apple-eyebrow mb-1.5">Explore more</p>
+            <p class="font-heading text-[17px] font-semibold text-[#1d1d1f] tracking-apple-tight">{city} Travel Guide</p>
+            <p class="text-[12px] text-[#6e6e73] mt-1 tracking-apple-tight">View all {city} articles</p>
+          </a>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Tours, Activities, Holidays, Cruises & Yachts for this city -->
+    {(cityProductConfig || cityHolidayConfig || cityCruiseConfig || cityYachtConfig) && (
+      <div class="mt-10">
+        <TourProductCards
+          tourConfig={cityProductConfig ?? undefined}
+          holidayConfig={cityHolidayConfig ?? undefined}
+          cruiseConfig={cityCruiseConfig ?? undefined}
+          yachtConfig={cityYachtConfig ?? undefined}
+          limit={6}
+          client:visible
+        />
+      </div>
+    )}
+
+    <!-- Related Articles (horizontal scroll like Figma) -->
+    <div class="mt-10">
+      <RelatedArticles city={city} category={category} currentSlug={currentSlug} />
+    </div>
+  </article>
+</BaseLayout>
