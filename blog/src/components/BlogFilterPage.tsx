@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import Fuse from 'fuse.js';
 import { url } from '../utils/constants';
+import FilterDropdown from './FilterDropdown';
 
 interface Category {
   id: string;
@@ -28,8 +29,36 @@ interface Props {
   postsPerPage: number;
 }
 
-const PLACEHOLDER_IMAGE =
+import pexelsImages from '../utils/pexels-images.json';
+
+interface PexelsEntry {
+  src: { landscape: string };
+  photos?: { src: { landscape: string } }[];
+}
+const PEXELS_BY_SLUG = pexelsImages as Record<string, PexelsEntry>;
+const DEFAULT_FALLBACK =
+  PEXELS_BY_SLUG['dubai']?.src.landscape ||
   'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=400&fit=crop&q=70';
+
+// djb2 hash — same as city-image.ts
+function hash(str: string): number {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+// Returns a Pexels landscape URL for a post, rotating through the city's photo pool
+function postImageFor(postSlug: string, city: string): string {
+  const citySlug = (city ?? '').toLowerCase().replace(/\s+/g, '-');
+  const entry = PEXELS_BY_SLUG[citySlug];
+  if (entry?.photos?.length) {
+    const idx = hash(postSlug) % entry.photos.length;
+    return entry.photos[idx].src.landscape;
+  }
+  return entry?.src.landscape || DEFAULT_FALLBACK;
+}
 
 function FeaturedBlogCard({ post }: { post: PostData }) {
   const formattedDate = new Date(post.pubDate).toLocaleDateString('en-US', {
@@ -37,7 +66,8 @@ function FeaturedBlogCard({ post }: { post: PostData }) {
     month: 'short',
     day: 'numeric',
   });
-  const imgSrc = post.heroImage || PLACEHOLDER_IMAGE;
+  const fallback = postImageFor(post.slug, post.city);
+  const imgSrc = fallback; // Ignore post.heroImage — use Pexels always
 
   return (
     <a href={url(`blog/${post.slug}`)} className="group flex gap-3 sm:gap-4 items-start">
@@ -49,7 +79,7 @@ function FeaturedBlogCard({ post }: { post: PostData }) {
           loading="lazy"
           onError={(e) => {
             (e.target as HTMLImageElement).onerror = null;
-            (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+            (e.target as HTMLImageElement).src = fallback;
           }}
         />
       </div>
@@ -72,7 +102,8 @@ function FeaturedBlogCard({ post }: { post: PostData }) {
 }
 
 function CompactBlogCard({ post }: { post: PostData }) {
-  const imgSrc = post.heroImage || PLACEHOLDER_IMAGE;
+  const fallback = postImageFor(post.slug, post.city);
+  const imgSrc = fallback; // Ignore post.heroImage — use Pexels always
 
   return (
     <a href={url(`blog/${post.slug}`)} className="group flex gap-3 items-start">
@@ -84,7 +115,7 @@ function CompactBlogCard({ post }: { post: PostData }) {
           loading="lazy"
           onError={(e) => {
             (e.target as HTMLImageElement).onerror = null;
-            (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+            (e.target as HTMLImageElement).src = fallback;
           }}
         />
       </div>
@@ -100,19 +131,21 @@ function CompactBlogCard({ post }: { post: PostData }) {
 
 export default function BlogFilterPage({ posts, categories, postsPerPage }: Props) {
   const getParams = () => {
-    if (typeof window === 'undefined') return { q: '', city: '', category: '', page: 1 };
+    if (typeof window === 'undefined') return { q: '', city: [] as string[], category: [] as string[], page: 1 };
     const params = new URLSearchParams(window.location.search);
+    const parseList = (v: string | null) =>
+      v ? v.split(',').map((s) => s.trim()).filter(Boolean) : [];
     return {
       q: params.get('q') || '',
-      city: params.get('city') || '',
-      category: params.get('category') || '',
+      city: parseList(params.get('city')),
+      category: parseList(params.get('category')),
       page: parseInt(params.get('page') || '1', 10),
     };
   };
 
   const [searchQuery, setSearchQuery] = useState(() => getParams().q);
-  const [cityFilter, setCityFilter] = useState(() => getParams().city);
-  const [categoryFilter, setCategoryFilter] = useState(() => getParams().category);
+  const [cityFilter, setCityFilter] = useState<string[]>(() => getParams().city);
+  const [categoryFilter, setCategoryFilter] = useState<string[]>(() => getParams().category);
   const [currentPage, setCurrentPage] = useState(() => getParams().page);
   const [searchInput, setSearchInput] = useState(() => getParams().q);
 
@@ -141,8 +174,8 @@ export default function BlogFilterPage({ posts, categories, postsPerPage }: Prop
   useEffect(() => {
     const params = new URLSearchParams();
     if (searchQuery) params.set('q', searchQuery);
-    if (cityFilter) params.set('city', cityFilter);
-    if (categoryFilter) params.set('category', categoryFilter);
+    if (cityFilter.length) params.set('city', cityFilter.join(','));
+    if (categoryFilter.length) params.set('category', categoryFilter.join(','));
     if (currentPage > 1) params.set('page', String(currentPage));
     const qs = params.toString();
     const newUrl = qs ? url(`?${qs}`) : url();
@@ -157,12 +190,12 @@ export default function BlogFilterPage({ posts, categories, postsPerPage }: Prop
       result = fuseResults.map((r) => r.item);
     }
 
-    if (cityFilter) {
-      result = result.filter((p) => p.city === cityFilter);
+    if (cityFilter.length) {
+      result = result.filter((p) => cityFilter.includes(p.city));
     }
 
-    if (categoryFilter) {
-      result = result.filter((p) => p.category === categoryFilter);
+    if (categoryFilter.length) {
+      result = result.filter((p) => categoryFilter.includes(p.category));
     }
 
     result = [...result].sort(
@@ -198,12 +231,12 @@ export default function BlogFilterPage({ posts, categories, postsPerPage }: Prop
   const clearFilters = useCallback(() => {
     setSearchQuery('');
     setSearchInput('');
-    setCityFilter('');
-    setCategoryFilter('');
+    setCityFilter([]);
+    setCategoryFilter([]);
     setCurrentPage(1);
   }, []);
 
-  const hasActiveFilters = searchQuery || cityFilter || categoryFilter;
+  const hasActiveFilters = searchQuery || cityFilter.length > 0 || categoryFilter.length > 0;
 
   return (
     <div id="all-posts" className="bg-white">
@@ -242,27 +275,21 @@ export default function BlogFilterPage({ posts, categories, postsPerPage }: Prop
               />
             </form>
 
-            <select
-              value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-              className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-900 min-w-[140px]"
-            >
-              <option value="">All Cities</option>
-              {cities.map((city) => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
+            <FilterDropdown
+              placeholder="All Cities"
+              options={cities.map((c) => ({ value: c, label: c }))}
+              values={cityFilter}
+              onChange={setCityFilter}
+              minWidth="150px"
+            />
 
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-900 min-w-[160px]"
-            >
-              <option value="">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.icon} {cat.label}</option>
-              ))}
-            </select>
+            <FilterDropdown
+              placeholder="All Categories"
+              options={categories.map((c) => ({ value: c.id, label: c.label, icon: c.icon }))}
+              values={categoryFilter}
+              onChange={setCategoryFilter}
+              minWidth="170px"
+            />
           </div>
 
           {hasActiveFilters && (
@@ -326,37 +353,45 @@ export default function BlogFilterPage({ posts, categories, postsPerPage }: Prop
               </button>
             )}
 
-            {(() => {
-              const pages: (number | 'ellipsis')[] = [];
-              if (totalPages <= 7) {
-                for (let i = 1; i <= totalPages; i++) pages.push(i);
-              } else {
-                pages.push(1);
-                if (safePage > 3) pages.push('ellipsis');
-                for (let i = Math.max(2, safePage - 1); i <= Math.min(totalPages - 1, safePage + 1); i++) {
-                  pages.push(i);
+            {/* Mobile: compact "page / total" indicator */}
+            <span className="sm:hidden px-3 py-2 text-sm font-medium text-gray-700" aria-live="polite">
+              {safePage} <span className="text-gray-400">/</span> {totalPages}
+            </span>
+
+            {/* Desktop: numeric page buttons with ellipsis */}
+            <div className="hidden sm:flex items-center gap-2">
+              {(() => {
+                const pages: (number | 'ellipsis')[] = [];
+                if (totalPages <= 7) {
+                  for (let i = 1; i <= totalPages; i++) pages.push(i);
+                } else {
+                  pages.push(1);
+                  if (safePage > 3) pages.push('ellipsis');
+                  for (let i = Math.max(2, safePage - 1); i <= Math.min(totalPages - 1, safePage + 1); i++) {
+                    pages.push(i);
+                  }
+                  if (safePage < totalPages - 2) pages.push('ellipsis');
+                  pages.push(totalPages);
                 }
-                if (safePage < totalPages - 2) pages.push('ellipsis');
-                pages.push(totalPages);
-              }
-              return pages.map((p, idx) =>
-                p === 'ellipsis' ? (
-                  <span key={`ellipsis-${idx}`} className="px-2 py-2 text-gray-400 text-sm">...</span>
-                ) : (
-                  <button
-                    key={p}
-                    onClick={() => setCurrentPage(p)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                      p === safePage
-                        ? 'bg-gray-900 text-white'
-                        : 'border border-gray-300 text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                )
-              );
-            })()}
+                return pages.map((p, idx) =>
+                  p === 'ellipsis' ? (
+                    <span key={`ellipsis-${idx}`} className="px-2 py-2 text-gray-400 text-sm">...</span>
+                  ) : (
+                    <button
+                      key={p}
+                      onClick={() => setCurrentPage(p)}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                        p === safePage
+                          ? 'bg-gray-900 text-white'
+                          : 'border border-gray-300 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  )
+                );
+              })()}
+            </div>
 
             {safePage < totalPages && (
               <button

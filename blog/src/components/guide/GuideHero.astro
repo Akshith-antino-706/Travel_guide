@@ -1,4 +1,7 @@
 ---
+import { postImage } from '../../utils/city-image';
+import { getCityConfig } from '../../utils/city-products';
+
 interface Props {
   cityName: string;
   country: string;
@@ -10,11 +13,17 @@ interface Props {
   fallbackImage?: string;
 }
 
-const { cityName, country, tagline, description, postCount, categoryCount, heroImages, fallbackImage } = Astro.props;
+const { cityName, country, tagline, description, postCount, categoryCount } = Astro.props;
 
-const img1 = heroImages?.[0] || fallbackImage || 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&h=600&fit=crop&q=80';
-const img2 = heroImages?.[1] || fallbackImage || 'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=800&h=600&fit=crop&q=80';
 const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
+// Pull two different Pexels photos from the city's pool — ignore heroImages prop
+// (which used to hold hardcoded Unsplash URLs)
+const img1 = postImage(`hero-1-${citySlug}`, citySlug, undefined, 'large');
+const img2 = postImage(`hero-2-${citySlug}`, citySlug, undefined, 'large');
+
+// Gray out the "Explore" CTAs when Rayna Tours has no activities page for this city
+const hasActivities = !!getCityConfig(citySlug);
+const activitiesUrl = `https://www.raynatours.com/${citySlug}-activities`;
 ---
 
 <section class="py-8 sm:py-12">
@@ -32,17 +41,27 @@ const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
           {description}
         </p>
         <div class="flex flex-wrap items-center gap-3 mb-7">
-          <a
-            href={`https://www.raynatours.com/${citySlug}-activities`}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            class="btn-primary gap-2"
-          >
-            Explore Articles
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
-          </a>
+          {hasActivities ? (
+            <a
+              href={activitiesUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="btn-primary gap-2"
+            >
+              Explore {cityName}
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </a>
+          ) : (
+            <span
+              class="btn-primary gap-2 opacity-40 cursor-not-allowed pointer-events-none"
+              aria-disabled="true"
+              title={`No Rayna Tours activities available for ${cityName} yet`}
+            >
+              Coming Soon
+            </span>
+          )}
         </div>
         <div class="flex items-center gap-4 text-[14px] text-[#86868b] tracking-apple-tight">
           <span class="flex items-center gap-1.5">
@@ -74,18 +93,28 @@ const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
             loading="eager"
           />
         </div>
-        <!-- Floating info card -->
-        <div class="absolute -bottom-3 sm:-bottom-5 left-0 sm:-left-4 bg-white p-4 rounded-apple-lg shadow-apple max-w-[220px] sm:max-w-none z-10">
+        <!-- Floating info card: stacks below images on mobile, overlaps from sm: up -->
+        <div class="mt-4 sm:mt-0 sm:absolute sm:-bottom-5 sm:-left-4 bg-white p-4 rounded-apple-lg shadow-apple sm:max-w-none z-10">
           <p class="text-[12px] text-[#86868b] mb-1 tracking-apple-tight">Everything you need to know about</p>
           <p class="font-heading font-semibold text-[#1d1d1f] text-[17px] tracking-apple-tight">{cityName}, {country}</p>
-          <a
-            href={`https://www.raynatours.com/${citySlug}-activities`}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            class="apple-link mt-1.5 text-[14px]"
-          >
-            Start exploring
-          </a>
+          {hasActivities ? (
+            <a
+              href={activitiesUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="apple-link mt-1.5 text-[14px]"
+            >
+              Start exploring
+            </a>
+          ) : (
+            <span
+              class="inline-block mt-1.5 text-[14px] text-[#86868b] cursor-not-allowed"
+              aria-disabled="true"
+              title={`No Rayna Tours activities available for ${cityName} yet`}
+            >
+              Coming soon
+            </span>
+          )}
         </div>
       </div>
     </div>

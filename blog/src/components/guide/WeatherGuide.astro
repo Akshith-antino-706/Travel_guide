@@ -31,9 +31,9 @@ const iconColors: Record<string, string> = {
       Understanding the seasons helps you plan the perfect trip to {cityName}.
     </p>
 
-    <div class="scroll-row sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 sm:overflow-visible sm:pb-0">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {seasons.map((s) => (
-        <div class="bg-[#f5f5f7] p-5 sm:p-6 rounded-apple-lg text-center min-w-[240px] sm:min-w-0">
+        <div class="bg-[#f5f5f7] p-5 sm:p-6 rounded-apple-lg text-center">
           <div class="mb-3">
             {s.icon === 'snowflake' && (
               <svg class={`w-8 h-8 mx-auto ${iconColors[s.icon]}`} fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">

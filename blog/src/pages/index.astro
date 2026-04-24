@@ -6,6 +6,7 @@ import SearchBar from '../components/SearchBar.tsx';
 import { getCollection } from 'astro:content';
 import { SITE_TITLE, SITE_DESCRIPTION, SITE_URL, CATEGORIES, POSTS_PER_PAGE, BASE, url } from '../utils/constants';
 import { CITIES } from '../../scripts/cities';
+import { cityImage, cityImageAlt, postImage } from '../utils/city-image';
 
 const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 const sortedPosts = allPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
@@ -32,7 +33,7 @@ const postsData = allPosts.map(p => ({
   city: p.data.city,
   category: p.data.category,
   pubDate: p.data.pubDate.toISOString(),
-  heroImage: p.data.heroImage,
+  // heroImage intentionally omitted — BlogFilterPage renders Pexels by city
   readingTime: p.data.readingTime,
   tags: p.data.tags,
   keywords: p.data.keywords,
@@ -53,11 +54,13 @@ const searchData = postsData.map(p => ({
 
 const categories = CATEGORIES.map(c => ({ id: c.id, label: c.label, icon: c.icon }));
 
-// Featured cities for carousel
+// Featured cities for carousel.
+// Keep only cities that have actual guide pages (i.e., have at least one post) — otherwise the card links 404.
+const cityNamesWithPosts = new Set(allPosts.map(p => p.data.city.toLowerCase()));
 const featuredSlugs = ['dubai', 'singapore', 'delhi', 'bangkok', 'paris', 'london', 'tokyo', 'bali', 'istanbul', 'new-york'];
 const featuredCitiesList = featuredSlugs
   .map(slug => CITIES.find(c => c.slug === slug))
-  .filter(Boolean);
+  .filter((c): c is NonNullable<typeof c> => !!c && cityNamesWithPosts.has(c.name.toLowerCase()));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -78,7 +81,7 @@ const jsonLd = {
   <section class="relative h-[420px] md:h-[520px]">
     <div class="absolute inset-0 overflow-hidden">
       <img
-        src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1600&h=600&fit=crop&q=80"
+        src={cityImage('dubai', 'photo-1512453979798-5ea266f8880c', 'large2x')}
         alt="Travel destinations"
         class="w-full h-full object-cover"
         loading="eager"
@@ -106,14 +109,14 @@ const jsonLd = {
         <div id="city-carousel" class="marquee-track">
           {[...featuredCitiesList, ...featuredCitiesList].map((city, idx) => (
             <a
-              href={url(`${city!.slug}-rayna-guide`)}
+              href={url(`${city!.slug}-travel-guide`)}
               class="group/card relative w-36 sm:w-44 aspect-[4/5] rounded-apple-lg overflow-hidden flex-shrink-0"
               aria-hidden={idx >= featuredCitiesList.length ? "true" : undefined}
               tabindex={idx >= featuredCitiesList.length ? -1 : undefined}
             >
               <img
-                src={`https://images.unsplash.com/${city!.unsplashId}?w=400&h=500&fit=crop&q=70`}
-                alt={`${city!.name} Travel Guide`}
+                src={cityImage(city!.slug, city!.unsplashId, 'portrait')}
+                alt={cityImageAlt(city!.slug, `${city!.name} Travel Guide`)}
                 class="w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-500"
                 loading="lazy"
               />
@@ -130,7 +133,7 @@ const jsonLd = {
   </section>
 
   <!-- 3. Browse by Category -->
-  <section class="bg-white py-10">
+  <section class="bg-white pt-10 pb-4">
     <div class="container-wide">
       <h2 class="section-title mb-4">Browse by Category</h2>
       <div class="scroll-row gap-3">
@@ -149,15 +152,16 @@ const jsonLd = {
   </section>
 
   <!-- 4. Featured Travel Posts — Overlay Cards -->
-  <section class="py-10">
+  <section class="pt-4 pb-10">
     <div class="container-wide">
       <div class="flex items-center justify-between mb-5">
         <h2 class="section-title">Featured Travel Posts</h2>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {selectedFeatured.map(post => {
-          const imgSrc = post.data.heroImage ||
-            'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=800&fit=crop&q=70';
+          const postCitySlug = post.data.city.toLowerCase().replace(/\s+/g, '-');
+          const imgSrc = postImage(post.slug, postCitySlug, undefined, 'portrait');
+          const fallback = imgSrc;
           return (
             <a
               href={url(`blog/${post.slug}`)}
@@ -168,7 +172,7 @@ const jsonLd = {
                 alt={post.data.title}
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
-                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=800&fit=crop&q=70';"
+                onerror={`this.onerror=null;this.src='${fallback}';`}
               />
               <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
               <div class="absolute bottom-0 left-0 right-0 p-3 sm:p-4">
@@ -198,12 +202,11 @@ const jsonLd = {
           const citySlug = city.toLowerCase().replace(/\s+/g, '-');
           const count = allPosts.filter(p => p.data.city === city).length;
           const cityData = CITIES.find(c => c.slug === citySlug);
-          const unsplashId = cityData?.unsplashId || 'photo-1512453979798-5ea266f8880c';
           return (
-            <a href={url(`${citySlug}-rayna-guide`)} class="group relative rounded-apple-lg overflow-hidden aspect-[3/4]">
+            <a href={url(`${citySlug}-travel-guide`)} class="group relative rounded-apple-lg overflow-hidden aspect-[3/4]">
               <img
-                src={`https://images.unsplash.com/${unsplashId}?w=400&h=500&fit=crop&q=70`}
-                alt={city}
+                src={cityImage(citySlug, cityData?.unsplashId, 'portrait')}
+                alt={cityImageAlt(citySlug, city)}
                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 loading="lazy"
               />
@@ -236,7 +239,6 @@ const jsonLd = {
             city={post.data.city}
             category={post.data.category}
             pubDate={post.data.pubDate}
-            heroImage={post.data.heroImage}
             readingTime={post.data.readingTime}
           />
         ))}
@@ -311,7 +313,8 @@ const jsonLd = {
       downX = e.pageX;
       downScroll = container.scrollLeft;
       activePointerId = e.pointerId;
-      container.setPointerCapture(e.pointerId);
+      // NOTE: setPointerCapture is deferred to pointermove below — capturing
+      // on pointerdown would swallow the click on child <a> tags.
     });
 
     container.addEventListener('pointermove', (e) => {
@@ -321,6 +324,8 @@ const jsonLd = {
       if (!moved) {
         moved = true;
         container.classList.add('is-dragging');
+        // Capture only after a real drag starts, so simple clicks on cards navigate normally
+        try { container.setPointerCapture(e.pointerId); } catch {}
       }
       container.scrollLeft = downScroll - dx;
     });

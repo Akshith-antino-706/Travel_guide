@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Product, CityProductConfig } from '../utils/city-products';
 import { buildProductsUrl } from '../utils/city-products';
 
@@ -11,8 +11,8 @@ interface Props {
   cruiseConfig?: CityProductConfig;
   /** Config for yacht rentals tab */
   yachtConfig?: CityProductConfig;
-  /** Max cards per tab */
-  limit?: number;
+  /** Items shown per page (also the fetch size per pagination click) */
+  pageSize?: number;
   heading?: string;
 }
 
@@ -109,36 +109,65 @@ function SkeletonCard() {
 
 // ─── Data hook ────────────────────────────────────────────────────────────────
 
+const sortByDiscount = (a: Product, b: Product) => {
+  const aD = a.salePrice < a.normalPrice ? 1 : 0;
+  const bD = b.salePrice < b.normalPrice ? 1 : 0;
+  return bD - aD;
+};
+
 function useTabProducts(
   config: CityProductConfig,
   apiType: 'tour' | 'activities' | 'holiday' | 'cruise' | 'yacht',
-  limit: number,
+  page: number,
+  pageSize: number,
 ) {
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [empty, setEmpty] = useState(false);
+  // Cache already-fetched pages per (cityId, apiType) so going back doesn't refetch
+  const cacheRef = useRef<Map<string, Product[]>>(new Map());
+  const totalRef = useRef<number>(0);
 
   useEffect(() => {
+    const cacheKey = `${config.cityId}:${apiType}:${page}`;
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached) {
+      setProducts(cached);
+      setTotal(totalRef.current);
+      setLoading(false);
+      setEmpty(cached.length === 0 && page === 0);
+      return;
+    }
+
     setLoading(true);
-    setEmpty(false);
-    fetch(buildProductsUrl(config, apiType))
+    const offset = page * pageSize;
+    fetch(buildProductsUrl(config, apiType, pageSize, offset))
       .then((r) => r.json())
       .then((data) => {
-        const items: Product[] = (data.products ?? [])
-          .sort((a: Product, b: Product) => {
-            const aD = a.salePrice < a.normalPrice ? 1 : 0;
-            const bD = b.salePrice < b.normalPrice ? 1 : 0;
-            return bD - aD;
-          })
-          .slice(0, limit);
+        const raw: Product[] = data.products ?? [];
+        const count: number = data.count ?? raw.length;
+        // If the API ignored pagination params and returned the full list, slice client-side.
+        const items = raw.length > pageSize
+          ? raw.slice().sort(sortByDiscount).slice(offset, offset + pageSize)
+          : raw.slice().sort(sortByDiscount);
+        cacheRef.current.set(cacheKey, items);
+        totalRef.current = count;
         setProducts(items);
-        setEmpty(items.length === 0);
+        setTotal(count);
+        if (page === 0) setEmpty(count === 0);
       })
-      .catch(() => setEmpty(true))
+      .catch(() => { if (page === 0) setEmpty(true); })
       .finally(() => setLoading(false));
-  }, [config.cityId, apiType, limit]);
+  }, [config.cityId, apiType, page, pageSize]);
 
-  return { products, loading, empty };
+  // Clear cache when city or api type changes
+  useEffect(() => {
+    cacheRef.current = new Map();
+    totalRef.current = 0;
+  }, [config.cityId, apiType]);
+
+  return { products, total, loading, empty };
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -148,7 +177,7 @@ export default function TourProductCards({
   holidayConfig,
   cruiseConfig,
   yachtConfig,
-  limit = 6,
+  pageSize = 6,
   heading,
 }: Props) {
   // Build ordered tab list based on which configs are provided
@@ -159,30 +188,38 @@ export default function TourProductCards({
   if (yachtConfig)   tabs.push('yachts');
 
   const [activeTab, setActiveTab] = useState<Tab>(tabs[0] ?? 'activities');
+  // Each tab remembers its own page cursor so switching tabs doesn't reset the other
+  const [pageByTab, setPageByTab] = useState<Record<Tab, number>>({
+    activities: 0, holidays: 0, cruises: 0, yachts: 0,
+  });
 
   // Derive the cityName for the "View all" link from whichever config is available
   const primaryConfig = tourConfig ?? holidayConfig ?? cruiseConfig ?? yachtConfig;
 
-  // Fetch all data upfront so tab switching is instant
+  // Each tab fetches one page at a time (pageSize items). Clicking pagination triggers the next fetch.
   const activitiesData = useTabProducts(
     tourConfig ?? { cityId: 0, cityName: '', countryName: '' },
     'activities',
-    limit,
+    pageByTab.activities,
+    pageSize,
   );
   const holidaysData = useTabProducts(
     holidayConfig ?? { cityId: 0, cityName: '', countryName: '' },
     'holiday',
-    limit,
+    pageByTab.holidays,
+    pageSize,
   );
   const cruisesData = useTabProducts(
     cruiseConfig ?? { cityId: 0, cityName: '', countryName: '' },
     'cruise',
-    limit,
+    pageByTab.cruises,
+    pageSize,
   );
   const yachtsData = useTabProducts(
     yachtConfig ?? { cityId: 0, cityName: '', countryName: '' },
     'yacht',
-    limit,
+    pageByTab.yachts,
+    pageSize,
   );
 
   if (tabs.length === 0 || !primaryConfig) return null;
@@ -206,10 +243,16 @@ export default function TourProductCards({
   // Keep activeTab valid
   const currentTab = availableTabs.includes(activeTab) ? activeTab : availableTabs[0];
   const current = dataMap[currentTab];
-  const skeletonCount = Math.min(limit, 4);
+
+  const totalPages = Math.max(1, Math.ceil(current.total / pageSize));
+  const page = Math.min(pageByTab[currentTab], Math.max(0, totalPages - 1));
+  const visibleProducts = current.products;
+
+  const goTo = (next: number) => {
+    setPageByTab((prev) => ({ ...prev, [currentTab]: Math.max(0, Math.min(totalPages - 1, next)) }));
+  };
 
   const title = heading ?? `Things to Do in ${primaryConfig.cityName.replace(' City', '')}`;
-  const cityPath = primaryConfig.cityName.toLowerCase().replace(/\s+/g, '-').replace('-city', '');
 
   return (
     <section className="py-8 border-t border-gray-100">
@@ -217,12 +260,9 @@ export default function TourProductCards({
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-bold text-gray-900">{title}</h3>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Powered by Rayna Tours
-          </p>
         </div>
         <a
-          href={`https://www.raynatours.com/${cityPath}-activities`}
+          href="https://www.raynatours.com/"
           target="_blank"
           rel="noopener noreferrer sponsored"
           className="text-xs text-gray-500 hover:text-gray-900 transition-colors shrink-0 mt-1"
@@ -253,9 +293,44 @@ export default function TourProductCards({
       {/* Cards grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         {current.loading
-          ? Array.from({ length: skeletonCount }).map((_, i) => <SkeletonCard key={i} />)
-          : current.products.map((p) => <ProductCard key={p.url} product={p} />)}
+          ? Array.from({ length: pageSize }).map((_, i) => <SkeletonCard key={i} />)
+          : visibleProducts.map((p) => <ProductCard key={p.url} product={p} />)}
       </div>
+
+      {/* Pagination controls — only when more than one page */}
+      {!current.loading && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-6">
+          <button
+            type="button"
+            onClick={() => goTo(page - 1)}
+            disabled={page === 0}
+            aria-label="Previous page"
+            className="w-9 h-9 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-700
+                       hover:bg-gray-50 hover:border-gray-300 transition-colors
+                       disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <span className="text-sm font-medium text-gray-600 tabular-nums min-w-[60px] text-center">
+            {page + 1} / {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => goTo(page + 1)}
+            disabled={page >= totalPages - 1}
+            aria-label="Next page"
+            className="w-9 h-9 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-700
+                       hover:bg-gray-50 hover:border-gray-300 transition-colors
+                       disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

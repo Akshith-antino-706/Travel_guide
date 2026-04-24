@@ -5,6 +5,7 @@ import RelatedArticles from '../components/RelatedArticles.astro';
 import TourProductCards from '../components/TourProductCards.tsx';
 import { SITE_URL, BASE, url } from '../utils/constants';
 import { getCityConfig, getHolidayConfig, getCruiseConfig, getYachtConfig } from '../utils/city-products';
+import { postImage } from '../utils/city-image';
 
 interface Props {
   title: string;
@@ -17,7 +18,6 @@ interface Props {
   heroImage?: string;
   heroImageAlt?: string;
   readingTime: number;
-  tags: string[];
   headings: { depth: number; slug: string; text: string }[];
   currentSlug: string;
 }
@@ -25,7 +25,7 @@ interface Props {
 const {
   title, description, city, country, category,
   pubDate, updatedDate, heroImage, heroImageAlt,
-  readingTime, tags, headings, currentSlug,
+  readingTime, headings, currentSlug,
 } = Astro.props;
 
 const formattedDate = pubDate.toLocaleDateString('en-US', {
@@ -47,17 +47,18 @@ const cityHolidayConfig = getHolidayConfig(citySlug);
 const cityCruiseConfig  = getCruiseConfig(citySlug);
 const cityYachtConfig   = getYachtConfig(citySlug);
 
-// Sidebar gallery images — reduced to 4, first image uses article hero
-const sidebarImages = [
-  heroImage
-    ? heroImage.replace(/w=\d+/, 'w=300').replace(/h=\d+/, 'h=300')
-    : 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=300&h=300&fit=crop&q=70',
-  'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=300&h=300&fit=crop&q=70',
-  'https://images.unsplash.com/photo-1526495124232-a04e1849168c?w=300&h=300&fit=crop&q=70',
-  'https://images.unsplash.com/photo-1580674684081-7617fbf3d745?w=300&h=300&fit=crop&q=70',
-];
+// Pexels image rotated by post slug — replaces the AI-generated S3 heroImage site-wide
+const pexelsHero = postImage(currentSlug, citySlug, undefined, 'large2x');
+const fallbackImage = pexelsHero;
+const effectiveHeroImage = pexelsHero;
 
-const fallbackImage = 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&h=450&fit=crop';
+// Sidebar gallery — 4 images rotated from the city's Pexels pool using slug-derived offsets
+// thumb = square tile shown in the sidebar; full = large image shown in the lightbox / download
+const sidebarImages = (['a', 'b', 'c', 'd'] as const).map((tag, i) => ({
+  thumb: postImage(currentSlug + '-' + tag, citySlug, undefined, 'medium'),
+  full:  postImage(currentSlug + '-' + tag, citySlug, undefined, 'large2x'),
+  alt:   `${city} photo ${i + 1}`,
+}));
 
 // JSON-LD
 const jsonLd = {
@@ -65,7 +66,7 @@ const jsonLd = {
   '@type': 'Article',
   headline: title,
   description,
-  image: heroImage ? (heroImage.startsWith('http') ? heroImage : `${SITE_URL}${heroImage}`) : undefined,
+  image: pexelsHero,
   datePublished: pubDate.toISOString(),
   dateModified: (updatedDate || pubDate).toISOString(),
   author: { '@type': 'Person', name: authorName },
@@ -80,7 +81,7 @@ const breadcrumbLd = {
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
     { '@type': 'ListItem', position: 2, name: 'Home', item: SITE_URL },
-    { '@type': 'ListItem', position: 3, name: `${city} Travel Guide`, item: `${SITE_URL}/${citySlug}-rayna-guide` },
+    { '@type': 'ListItem', position: 3, name: `${city} Travel Guide`, item: `${SITE_URL}/${citySlug}-travel-guide` },
     { '@type': 'ListItem', position: 4, name: title },
   ],
 };
@@ -89,7 +90,7 @@ const breadcrumbLd = {
 <BaseLayout
   title={title}
   description={description}
-  image={heroImage}
+  image={pexelsHero}
   type="article"
   publishedDate={pubDate.toISOString()}
   modifiedDate={(updatedDate || pubDate).toISOString()}
@@ -104,7 +105,7 @@ const breadcrumbLd = {
       <span class="sep">&rsaquo;</span>
       <a href={BASE}>Travel Guides</a>
       <span class="sep">&rsaquo;</span>
-      <a href={url(`${citySlug}-rayna-guide`)}>{city}</a>
+      <a href={url(`${citySlug}-travel-guide`)}>{city}</a>
       <span class="sep">&rsaquo;</span>
       <span class="text-gray-600 text-xs truncate max-w-[200px]">{title}</span>
     </nav>
@@ -144,20 +145,16 @@ const breadcrumbLd = {
           </div>
         </header>
 
-        <!-- Hero Image -->
-        {heroImage && (
-          <div class="mb-10 max-w-2xl mx-auto">
-            <img
-              src={heroImage}
-              alt={heroImageAlt || title}
-              class="w-full rounded-apple-lg aspect-[16/9] object-cover"
-              width="672"
-              height="378"
-              loading="eager"
-              onerror={`this.onerror=null;this.src='${fallbackImage}';`}
-            />
-          </div>
-        )}
+        <!-- Hero Image — fills the full content column, no side padding -->
+        <div class="mb-10">
+          <img
+            src={effectiveHeroImage}
+            alt={heroImageAlt || title}
+            class="w-full rounded-apple-lg aspect-[16/9] object-cover"
+            loading="eager"
+            onerror={`this.onerror=null;this.src='${fallbackImage}';`}
+          />
+        </div>
 
         <!-- Article Body — Apple prose -->
         <div class="prose max-w-none
@@ -171,23 +168,6 @@ const breadcrumbLd = {
                     prose-td:px-3 prose-td:py-2 prose-td:border-t prose-td:border-[#ededf2]">
           <slot />
         </div>
-
-        <!-- Tags -->
-        {tags.length > 0 && (
-          <div class="mt-12 pt-7 border-t border-[#ededf2]">
-            <div class="flex flex-wrap gap-2">
-              {tags.map(tag => (
-                <a
-                  href={url(`?q=${encodeURIComponent(tag)}`)}
-                  class="text-[12px] bg-[#f5f5f7] text-[#6e6e73] px-3 py-1.5 rounded-apple-pill
-                         hover:bg-[#ededf2] hover:text-[#1d1d1f] transition-colors tracking-apple-tight"
-                >
-                  {tag}
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       <!-- Right: Apple sidebar -->
@@ -198,24 +178,33 @@ const breadcrumbLd = {
             <TableOfContents headings={headings} />
           )}
 
-          <!-- Image Gallery Grid (4 images, 2x2) -->
+          <!-- Image Gallery Grid (4 images, 2x2) — clickable to open lightbox -->
           <div>
             <h4 class="apple-eyebrow mb-3">Gallery</h4>
-            <div class="image-grid-sidebar">
+            <div class="image-grid-sidebar" data-gallery>
               {sidebarImages.map((img, i) => (
-                <img
-                  src={img}
-                  alt={`${city} photo ${i + 1}`}
-                  class="w-full aspect-square object-cover rounded-apple"
-                  loading="lazy"
-                />
+                <button
+                  type="button"
+                  class="block w-full overflow-hidden rounded-apple group/gal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  data-gallery-index={i}
+                  aria-label={`Open ${img.alt} in preview`}
+                >
+                  <img
+                    src={img.thumb}
+                    alt={img.alt}
+                    class="w-full aspect-square object-cover group-hover/gal:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </button>
               ))}
             </div>
+            {/* JSON payload for the lightbox script */}
+            <script type="application/json" data-gallery-data set:html={JSON.stringify(sidebarImages.map(({ full, alt }) => ({ src: full, alt })))} />
           </div>
 
           <!-- City badge -->
           <a
-            href={url(`${citySlug}-rayna-guide`)}
+            href={url(`${citySlug}-travel-guide`)}
             class="block p-5 bg-[#f5f5f7] rounded-apple-lg hover:bg-[#ededf2] transition-colors"
           >
             <p class="apple-eyebrow mb-1.5">Explore more</p>
@@ -234,8 +223,7 @@ const breadcrumbLd = {
           holidayConfig={cityHolidayConfig ?? undefined}
           cruiseConfig={cityCruiseConfig ?? undefined}
           yachtConfig={cityYachtConfig ?? undefined}
-          limit={6}
-          client:visible
+          client:load
         />
       </div>
     )}
@@ -245,4 +233,163 @@ const breadcrumbLd = {
       <RelatedArticles city={city} category={category} currentSlug={currentSlug} />
     </div>
   </article>
+
+  <!-- Gallery Lightbox — hidden by default, opened via gallery clicks -->
+  <div
+    id="gallery-lightbox"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/90 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Image preview"
+  >
+    <!-- Close -->
+    <button
+      type="button"
+      data-lightbox-close
+      class="absolute top-4 right-4 md:top-6 md:right-6 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+      aria-label="Close preview"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+    </button>
+
+    <!-- Download -->
+    <button
+      type="button"
+      data-lightbox-download
+      class="absolute top-4 right-20 md:top-6 md:right-24 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      aria-label="Download image"
+      title="Download image"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+    </button>
+
+    <!-- Prev -->
+    <button
+      type="button"
+      data-lightbox-prev
+      class="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+      aria-label="Previous image"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+    </button>
+
+    <!-- Next -->
+    <button
+      type="button"
+      data-lightbox-next
+      class="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+      aria-label="Next image"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+    </button>
+
+    <!-- Image -->
+    <figure class="relative max-w-[92vw] max-h-[85vh] flex flex-col items-center">
+      <img
+        data-lightbox-image
+        src=""
+        alt=""
+        class="max-w-full max-h-[80vh] object-contain rounded-apple-lg"
+      />
+      <figcaption class="mt-3 text-center text-white/60 text-xs tracking-apple-tight">
+        <span data-lightbox-counter></span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <script>
+    (() => {
+      const lightbox  = document.getElementById('gallery-lightbox');
+      const trackEl   = document.querySelector<HTMLElement>('[data-gallery]');
+      const dataEl    = document.querySelector<HTMLScriptElement>('script[data-gallery-data]');
+      if (!lightbox || !trackEl || !dataEl) return;
+
+      type Item = { src: string; alt: string };
+      const images: Item[] = JSON.parse(dataEl.textContent || '[]');
+      if (images.length === 0) return;
+
+      const imgEl     = lightbox.querySelector<HTMLImageElement>('[data-lightbox-image]')!;
+      const counterEl = lightbox.querySelector<HTMLElement>('[data-lightbox-counter]')!;
+      const prevBtn   = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-prev]')!;
+      const nextBtn   = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-next]')!;
+      const closeBtn  = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-close]')!;
+      const dlBtn     = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-download]')!;
+
+      let current = 0;
+
+      const render = () => {
+        const it = images[current];
+        imgEl.src = it.src;
+        imgEl.alt = it.alt;
+        counterEl.textContent = `${current + 1} / ${images.length} — ${it.alt}`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === images.length - 1;
+      };
+
+      const open = (i: number) => {
+        current = Math.max(0, Math.min(images.length - 1, i));
+        render();
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      };
+      const close = () => {
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        document.body.style.overflow = '';
+      };
+      const next = () => { if (current < images.length - 1) { current++; render(); } };
+      const prev = () => { if (current > 0) { current--; render(); } };
+
+      // Download the current image — fetch as blob so cross-origin hosted Pexels
+      // images save properly (the `download` attribute alone doesn't enforce save
+      // on cross-origin resources).
+      const download = async () => {
+        const item = images[current];
+        dlBtn.disabled = true;
+        try {
+          const res = await fetch(item.src, { mode: 'cors' });
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = `${(item.alt || 'image').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(objUrl);
+        } catch {
+          // CORS fallback — open the image in a new tab so the user can save manually
+          window.open(item.src, '_blank', 'noopener');
+        } finally {
+          dlBtn.disabled = false;
+        }
+      };
+
+      // Click a gallery thumb → open
+      trackEl.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-gallery-index]');
+        if (!btn) return;
+        open(Number(btn.dataset.galleryIndex));
+      });
+
+      // Overlay click → close (but not clicks inside the figure)
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) close();
+      });
+
+      closeBtn.addEventListener('click', close);
+      prevBtn.addEventListener('click', prev);
+      nextBtn.addEventListener('click', next);
+      dlBtn.addEventListener('click', download);
+
+      // Keyboard shortcuts — active only while the lightbox is open
+      document.addEventListener('keydown', (e) => {
+        if (lightbox.classList.contains('hidden')) return;
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowLeft') prev();
+        else if (e.key === 'ArrowRight') next();
+      });
+    })();
+  </script>
 </BaseLayout>

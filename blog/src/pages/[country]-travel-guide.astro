@@ -4,6 +4,7 @@ import BlogCard from '../components/BlogCard.astro';
 import { getCollection } from 'astro:content';
 import { CITIES } from '../../scripts/cities';
 import { SITE_URL, BASE, url } from '../utils/constants';
+import { cityImage } from '../utils/city-image';
 
 export async function getStaticPaths() {
   const allPosts = await getCollection('blog', ({ data }) => !data.draft);
@@ -57,11 +58,11 @@ const postsByCity = citiesWithContent.map(city => ({
   posts: sortedPosts.filter(p => p.data.city === city.name),
 })).filter(g => g.posts.length > 0);
 
-// Hero image from most popular city (most posts)
+// Hero image from most popular city (most posts) — Pexels only
 const heroCityData = postsByCity.sort((a, b) => b.posts.length - a.posts.length)[0];
 const heroImage = heroCityData
-  ? `https://images.unsplash.com/${heroCityData.city.unsplashId}?w=1600&h=600&fit=crop&q=80`
-  : 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1600&h=600&fit=crop&q=80';
+  ? cityImage(heroCityData.city.slug, heroCityData.city.unsplashId, 'large2x')
+  : cityImage('dubai', undefined, 'large2x');
 
 // Continent for the country
 const continent = CITIES.find(c => c.country === countryName)?.continent ?? '';
@@ -140,11 +141,11 @@ const breadcrumbLd = {
             const count = sortedPosts.filter(p => p.data.city === city.name).length;
             return (
               <a
-                href={url(`${city.slug}-rayna-guide`)}
+                href={url(`${city.slug}-travel-guide`)}
                 class="group relative rounded-apple-lg overflow-hidden aspect-[4/5]"
               >
                 <img
-                  src={`https://images.unsplash.com/${city.unsplashId}?w=400&h=500&fit=crop&q=70`}
+                  src={cityImage(city.slug, city.unsplashId, 'portrait')}
                   alt={city.name}
                   class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   loading="lazy"
@@ -169,7 +170,7 @@ const breadcrumbLd = {
         <div class="flex items-center justify-between mb-7">
           <h2 class="apple-section-heading">{group.city.name}</h2>
           <a
-            href={url(`${group.city.slug}-rayna-guide`)}
+            href={url(`${group.city.slug}-travel-guide`)}
             class="apple-link text-[14px]"
           >
             Full guide
@@ -184,7 +185,6 @@ const breadcrumbLd = {
               city={post.data.city}
               category={post.data.category}
               pubDate={post.data.pubDate}
-              heroImage={post.data.heroImage}
               readingTime={post.data.readingTime}
             />
           ))}

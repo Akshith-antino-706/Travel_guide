@@ -151,12 +151,19 @@ export function getYachtConfig(citySlug: string): CityProductConfig | null {
   return YACHT_CITY_MAP[citySlug.toLowerCase()] ?? null;
 }
 
-export function buildProductsUrl(config: CityProductConfig, productType: ProductType = 'tour'): string {
+export function buildProductsUrl(
+  config: CityProductConfig,
+  productType: ProductType = 'tour',
+  limit?: number,
+  offset?: number,
+): string {
   const params = new URLSearchParams({
     productType,
     cityId: String(config.cityId),
     cityName: config.cityName,
     countryName: config.countryName,
   });
+  if (limit !== undefined) params.set('limit', String(limit));
+  if (offset !== undefined) params.set('offset', String(offset));
   return `${PRODUCTS_API}?${params.toString()}`;
 }

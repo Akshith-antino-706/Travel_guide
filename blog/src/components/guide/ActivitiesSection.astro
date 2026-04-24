@@ -1,5 +1,6 @@
 ---
 import type { Activity } from '../../utils/city-guide-data';
+import { postImage, topicImage } from '../../utils/city-image';
 
 interface Props {
   label: string;
@@ -11,6 +12,8 @@ interface Props {
 }
 
 const { label, heading, description, viewAllUrl, items, cityName } = Astro.props;
+const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
+const cityFallback = postImage(citySlug, citySlug, undefined, 'landscape');
 ---
 
 <section class="py-8 sm:py-12 bg-white">
@@ -20,7 +23,9 @@ const { label, heading, description, viewAllUrl, items, cityName } = Astro.props
     <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-2xl">{description}</p>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {items.map((item) => (
+      {items.map((item) => {
+        const activityImg = topicImage(citySlug, 'activity', item.name, 'landscape');
+        return (
         <a
           href={item.url}
           target="_blank"
@@ -29,11 +34,11 @@ const { label, heading, description, viewAllUrl, items, cityName } = Astro.props
         >
           <div class="aspect-[3/2] overflow-hidden bg-[#ededf2]">
             <img
-              src={item.image}
+              src={activityImg}
               alt={item.name}
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               loading="lazy"
-              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400&h=300&fit=crop&q=70';"
+              onerror={`this.onerror=null;this.src='${cityFallback}';`}
             />
           </div>
           <div class="p-4">
@@ -42,7 +47,8 @@ const { label, heading, description, viewAllUrl, items, cityName } = Astro.props
             <p class="text-[#1d1d1f] font-semibold text-[14px] tracking-apple-tight">{item.price}</p>
           </div>
         </a>
-      ))}
+        );
+      })}
     </div>
 
     <div class="flex justify-center mt-10">

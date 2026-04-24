@@ -15,6 +15,7 @@ import { CATEGORIES, SITE_URL, BASE, url } from '../utils/constants';
 import { getCityMeta, getCityGuideData } from '../utils/city-guide-data';
 import TourProductCards from '../components/TourProductCards.tsx';
 import { getCityConfig, getHolidayConfig, getCruiseConfig, getYachtConfig } from '../utils/city-products';
+import { cityImage, postImage } from '../utils/city-image';
 
 export async function getStaticPaths() {
   const allPosts = await getCollection('blog', ({ data }) => !data.draft);
@@ -60,7 +61,9 @@ const topCategories = postsByCategory
     label: cat.label,
     icon: cat.icon,
     count: cat.posts.length,
-    image: cat.posts[0]?.data.heroImage || `https://images.unsplash.com/${cityMeta?.unsplashId || 'photo-1512453979798-5ea266f8880c'}?w=400&h=300&fit=crop&q=80`,
+    image: cat.posts[0]
+      ? postImage(cat.posts[0].slug, citySlug, cityMeta?.unsplashId, 'landscape')
+      : cityImage(citySlug, cityMeta?.unsplashId, 'landscape'),
     anchor: cat.id.toLowerCase().replace(/\s+/g, '-').replace(/&/g, ''),
   }));
 
@@ -108,9 +111,7 @@ const essentialCards = essentialTopics
   .filter(c => c.href);
 
 // Hero data
-const fallbackImage = cityMeta
-  ? `https://images.unsplash.com/${cityMeta.unsplashId}?w=800&h=600&fit=crop&q=80`
-  : 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&h=600&fit=crop&q=80';
+const fallbackImage = cityImage(citySlug, cityMeta?.unsplashId, 'large2x');
 
 const heroDescription = guideData?.heroDescription
   || `Your complete guide to ${cityName}, ${country}. Explore ${posts.length} expert articles covering attractions, food, hotels, budgets, visas, and insider tips.`;
@@ -264,9 +265,8 @@ const attractionListLd = attractionPosts.length > 0 ? {
           holidayConfig={cityHolidayConfig ?? undefined}
           cruiseConfig={cityCruiseConfig ?? undefined}
           yachtConfig={cityYachtConfig ?? undefined}
-          limit={6}
           heading={`Top Tours & Activities in ${cityName}`}
-          client:visible
+          client:load
         />
       </div>
     </section>
@@ -300,7 +300,6 @@ const attractionListLd = attractionPosts.length > 0 ? {
                   city={post.data.city}
                   category={post.data.category}
                   pubDate={post.data.pubDate}
-                  heroImage={post.data.heroImage}
                   readingTime={post.data.readingTime}
                 />
               ))}
@@ -315,7 +314,6 @@ const attractionListLd = attractionPosts.length > 0 ? {
                   city={post.data.city}
                   category={post.data.category}
                   pubDate={post.data.pubDate}
-                  heroImage={post.data.heroImage}
                   readingTime={post.data.readingTime}
                 />
               ))}
@@ -358,7 +356,6 @@ const attractionListLd = attractionPosts.length > 0 ? {
                 city={post.data.city}
                 category={post.data.category}
                 pubDate={post.data.pubDate}
-                heroImage={post.data.heroImage}
                 readingTime={post.data.readingTime}
               />
           ))}

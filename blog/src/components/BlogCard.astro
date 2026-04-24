@@ -13,6 +13,7 @@ interface Props {
 }
 
 import { url } from '../utils/constants';
+import { postImage } from '../utils/city-image';
 
 const {
   title, description, slug, city, category, pubDate,
@@ -23,10 +24,11 @@ const formattedDate = pubDate.toLocaleDateString('en-US', {
   year: 'numeric', month: 'short', day: 'numeric',
 });
 
-const placeholderImage = `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=600&h=400&fit=crop&q=70`;
-const imgSrc = heroImage || placeholderImage;
-const fallbackSrc = placeholderImage;
-// Add onerror fallback for AI-generated images that may not exist yet
+// Always use a Pexels photo rotated by slug, regardless of frontmatter heroImage.
+// This replaces the AI-generated S3 images site-wide.
+const citySlug = (city ?? '').toLowerCase().replace(/\s+/g, '-');
+const imgSrc = postImage(slug, citySlug, undefined, 'landscape');
+const fallbackSrc = imgSrc;
 const onerrorHandler = `this.onerror=null;this.src='${fallbackSrc}';`;
 ---
 

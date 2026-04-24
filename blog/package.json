@@ -19,6 +19,12 @@
     "generate:blog-images:gemini": "tsx scripts/generate-blog-images.ts --provider gemini",
     "generate:blog-images:parallel": "tsx scripts/generate-blog-images.ts --provider openai --shard even & tsx scripts/generate-blog-images.ts --provider gemini --shard odd",
     "generate:all": "tsx scripts/generate-images.ts && tsx scripts/generate-content.ts",
+    "fetch:pexels": "tsx scripts/fetch-pexels-images.ts",
+    "fetch:topics": "tsx scripts/fetch-topic-images.ts",
+    "build:post-images": "tsx scripts/build-post-images.ts",
+    "build:post-images-by-title": "tsx scripts/build-post-images-by-title.ts",
+    "assign:images": "tsx scripts/assign-post-images.ts",
+    "prebuild": "tsx scripts/build-post-images.ts",
     "dashboard": "cd dashboard && npm run dev"
   },
   "dependencies": {

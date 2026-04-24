@@ -5,7 +5,7 @@ export const BASE = import.meta.env.BASE_URL;
 
 // url() safely joins BASE with a path, handling slashes on both sides.
 // Examples (BASE="/blogs" or "/blogs/"):
-//   url('singapore-rayna-guide')     → "/blogs/singapore-rayna-guide"
+//   url('singapore-travel-guide')     → "/blogs/singapore-travel-guide"
 //   url('/blog/dubai/some-article')  → "/blogs/blog/dubai/some-article"
 //   url('?category=Food')            → "/blogs/?category=Food"
 //   url()                            → "/blogs/"

@@ -1,5 +1,7 @@
 ---
 import type { LocationSpot } from '../../utils/city-guide-data';
+import { postImage, topicImage } from '../../utils/city-image';
+import { url } from '../../utils/constants';
 
 interface Props {
   label: string;
@@ -10,6 +12,8 @@ interface Props {
 }
 
 const { label, heading, description, items, cityName } = Astro.props;
+const citySlug = cityName.toLowerCase().replace(/\s+/g, '-');
+const cityFallback = postImage(citySlug, citySlug, undefined, 'landscape');
 
 const badgeClasses: Record<string, string> = {
   green:  'bg-green-100 text-green-700',
@@ -25,28 +29,36 @@ const badgeClasses: Record<string, string> = {
     <p class="text-[19px] text-[#6e6e73] mb-7 leading-[1.42] tracking-apple-tight max-w-2xl">{description}</p>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-      {items.map((spot) => (
-        <div class="bg-white rounded-apple-lg overflow-hidden shadow-apple-sm hover:shadow-apple transition-shadow duration-200">
+      {items.map((spot) => {
+        const spotImg = topicImage(citySlug, 'spot', spot.name, 'landscape');
+        const spotSlug = spot.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const detailHref = url(`${citySlug}/spot/${spotSlug}`);
+        return (
+        <a
+          href={detailHref}
+          class="group block bg-white rounded-apple-lg overflow-hidden shadow-apple-sm hover:shadow-apple transition-shadow duration-200"
+        >
           <div class="aspect-[3/2] overflow-hidden bg-[#ededf2]">
             <img
-              src={spot.image}
+              src={spotImg}
               alt={spot.name}
-              class="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               width="360"
               height="240"
               loading="lazy"
-              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=400&fit=crop&q=70';"
+              onerror={`this.onerror=null;this.src='${cityFallback}';`}
             />
           </div>
           <div class="p-4">
-            <h3 class="font-heading font-semibold text-[#1d1d1f] text-[17px] mb-1 tracking-apple-tight">{spot.name}</h3>
+            <h3 class="font-heading font-semibold text-[#1d1d1f] text-[17px] mb-1 tracking-apple-tight group-hover:text-black">{spot.name}</h3>
             <p class="text-[#6e6e73] text-[14px] mb-3 leading-relaxed line-clamp-2 tracking-apple-tight">{spot.description}</p>
             <span class={`inline-block text-[12px] font-semibold px-3 py-1 rounded-apple-pill ${badgeClasses[spot.badgeColor]}`}>
               {spot.badge}
             </span>
           </div>
-        </div>
-      ))}
+        </a>
+        );
+      })}
     </div>
   </div>
 </section>

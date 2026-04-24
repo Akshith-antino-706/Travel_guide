@@ -1,0 +1,151 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { CITY_GUIDE_DATA, CITY_META } from '../../../utils/city-guide-data';
+import { topicImage, postImage } from '../../../utils/city-image';
+import { getCityConfig } from '../../../utils/city-products';
+import { BASE, url } from '../../../utils/constants';
+
+export async function getStaticPaths() {
+  const paths: { params: { city: string; spot: string }; props: any }[] = [];
+
+  for (const [citySlug, data] of Object.entries(CITY_GUIDE_DATA)) {
+    if (!data.spots) continue;
+    const meta = CITY_META[citySlug];
+    for (const spot of data.spots.items) {
+      const slug = spot.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      paths.push({
+        params: { city: citySlug, spot: slug },
+        props: {
+          citySlug,
+          cityName: meta?.name ?? citySlug,
+          country: meta?.country ?? '',
+          spot,
+          sectionLabel: data.spots.label,
+        },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { citySlug, cityName, spot, sectionLabel } = Astro.props;
+
+const heroImg = topicImage(citySlug, 'spot', spot.name, 'large');
+const cityFallback = postImage(citySlug, citySlug, undefined, 'landscape');
+
+const badgeClasses: Record<string, string> = {
+  green:  'bg-green-100 text-green-700',
+  blue:   'bg-blue-100 text-blue-700',
+  orange: 'bg-gray-100 text-gray-700',
+};
+
+const hasRaynaActivities = !!getCityConfig(citySlug);
+const raynaUrl = hasRaynaActivities
+  ? `https://www.raynatours.com/${citySlug}-activities`
+  : 'https://www.raynatours.com/';
+---
+
+<BaseLayout
+  title={`${spot.name} — ${cityName} Travel Guide`}
+  description={spot.description}
+>
+  <div class="bg-gray-50 border-b border-gray-100">
+    <div class="container-wide py-3">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href={BASE}>Home</a>
+        <span class="sep">/</span>
+        <a href={url(`${citySlug}-travel-guide`)}>{cityName}</a>
+        <span class="sep">/</span>
+        <span class="text-gray-600">{spot.name}</span>
+      </nav>
+    </div>
+  </div>
+
+  <section class="py-8 sm:py-12">
+    <div class="container-wide">
+      <div class="grid lg:grid-cols-2 gap-8 items-start">
+        <div class="order-2 lg:order-1">
+          <p class="apple-eyebrow mb-3">{sectionLabel} · {cityName}</p>
+          <h1 class="apple-hero-display mb-5">{spot.name}</h1>
+          <p class="text-[19px] text-[#6e6e73] mb-6 leading-[1.42] tracking-apple-tight">
+            {spot.description}
+          </p>
+          <span class={`inline-block text-[13px] font-semibold px-3 py-1.5 rounded-apple-pill mb-7 ${badgeClasses[spot.badgeColor]}`}>
+            {spot.badge}
+          </span>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              href={raynaUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="btn-primary gap-2"
+            >
+              Book {cityName} Activities
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </a>
+            <a
+              href={url(`${citySlug}-travel-guide`)}
+              class="text-[14px] text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+            >
+              ← Back to {cityName} guide
+            </a>
+          </div>
+        </div>
+
+        <div class="order-1 lg:order-2">
+          <img
+            src={heroImg}
+            alt={spot.name}
+            class="rounded-apple-lg w-full h-64 sm:h-80 lg:h-96 object-cover shadow-apple-sm"
+            loading="eager"
+            onerror={`this.onerror=null;this.src='${cityFallback}';`}
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-10 border-t border-gray-100">
+    <div class="container-narrow">
+      <h2 class="apple-section-heading mb-5">About {spot.name}</h2>
+      <p class="text-[17px] text-[#3d3d42] leading-[1.6] mb-4">
+        {spot.description}
+      </p>
+      <p class="text-[15px] text-[#6e6e73] leading-[1.6]">
+        Looking to make the most of your visit to {spot.name}? Browse curated tours and activities
+        in {cityName} on Rayna Tours — from guided experiences to full-day packages.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-14" style="background-color: #000000;">
+    <div class="container-narrow text-center">
+      <h2 class="apple-hero-display mb-4" style="color: #ffffff;">
+        Plan your {cityName} trip
+      </h2>
+      <p class="text-[17px] mb-7 max-w-xl mx-auto leading-[1.45] tracking-apple-tight" style="color: rgba(255,255,255,0.8);">
+        Book {spot.name} experiences and more with Rayna Tours, or keep exploring our {cityName} guide.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+        <a
+          href={raynaUrl}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="btn-primary"
+        >
+          Explore on Rayna Tours
+        </a>
+        <a
+          href={url(`${citySlug}-travel-guide`)}
+          class="text-[15px] text-white/80 hover:text-white transition-colors"
+        >
+          ← Back to {cityName} guide
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

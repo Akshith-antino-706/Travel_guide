@@ -13,8 +13,8 @@
 |---|---|---|
 | `/` | `pages/index.astro` | Single home page |
 | `/blog/[slug]` | `pages/blog/[...slug].astro` | One page per markdown file in `content/blog/{city}/*.md` |
-| `/{city}-rayna-guide` | `pages/[city]-rayna-guide.astro` | One per unique `city` frontmatter (e.g. `bangkok`, `dubai`) |
-| `/{country}-rayna-guide` | `pages/[country]-rayna-guide.astro` | One per unique `country` (e.g. `thailand`, `united-arab-emirates`) |
+| `/{city}-travel-guide` | `pages/[city]-travel-guide.astro` | One per unique `city` frontmatter (e.g. `bangkok`, `dubai`) |
+| `/{country}-travel-guide` | `pages/[country]-travel-guide.astro` | One per unique `country` (e.g. `thailand`, `united-arab-emirates`) |
 
 Global chrome from `BaseLayout.astro`: sticky white nav (logo + City Guides
 dropdown + Country Guides dropdown + GlobalSearch icon + mobile menu) → main
@@ -50,13 +50,13 @@ Section flow (top → bottom):
 
 ---
 
-## 2. City Guide `/{city}-rayna-guide` — `pages/[city]-rayna-guide.astro`
+## 2. City Guide `/{city}-travel-guide` — `pages/[city]-travel-guide.astro`
 
 `getStaticPaths` derives slugs from unique post `city` values. Per page it
 calls `getCityMeta(slug)`, `getCityGuideData(slug)`, and product config
 getters.
 
-Section flow (verified on `/bangkok-rayna-guide`):
+Section flow (verified on `/bangkok-travel-guide`):
 
 1. **Breadcrumb**
 2. **`<GuideHero>`** — H1 city name, country, tagline, description, post count +
@@ -89,12 +89,12 @@ JSON-LD: `TravelGuide` + `BreadcrumbList` + `ItemList` of attractions.
 
 ---
 
-## 3. Country Guide `/{country}-rayna-guide` — `pages/[country]-rayna-guide.astro`
+## 3. Country Guide `/{country}-travel-guide` — `pages/[country]-travel-guide.astro`
 
 Much simpler than city pages. `getStaticPaths` reads CITIES → country mapping,
 filters to countries that have posts.
 
-Section flow (verified on `/thailand-rayna-guide`):
+Section flow (verified on `/thailand-travel-guide`):
 
 1. **Breadcrumb**
 2. **Hero** (300–380 px) — country H1, continent, article count, city count
@@ -214,14 +214,14 @@ content/blog/{city}/*.md  ──getCollection──┐
                                             ├─► home: cities, featured,
                                             │     popular, filter list
                                             │
-                                            ├─► [city]-rayna-guide:
+                                            ├─► [city]-travel-guide:
                                             │     posts grouped by category
                                             │     + getCityMeta()
                                             │     + getCityGuideData()
                                             │     + getCityConfig() →
                                             │       external products API
                                             │
-                                            ├─► [country]-rayna-guide:
+                                            ├─► [country]-travel-guide:
                                             │     cities-of-country lookup
                                             │     via CITIES, posts grouped
                                             │     by city
